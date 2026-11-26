@@ -785,8 +785,11 @@ function buildParams(){
 
   // Подпись в интерфейсе: номер канала (он есть в params.h) не показываем —
   // канал и так виден по заголовку группы «Выход 1 / Выход 2».
-  const dispName=p=>(p.k===0||p.k===3||p.k===4||p.k===7)
-    ? p.l.replace(/\s*\d+\s*$/,'').trim() : p.l;
+  const dispName=p=>{
+    if(p.k===3) return 'Тишина';
+    return (p.k===0||p.k===4||p.k===7)
+      ? p.l.replace(/\s*\d+\s*$/,'').trim() : p.l;
+  };
 
   // Обычная строка параметра (подпись + значение, под ними ползунок).
   const mkRow=(p,i)=>{
@@ -823,7 +826,7 @@ function buildParams(){
   const mkBass=(a,ia,b,ib)=>{
     const d=document.createElement('div'); d.className='prow bb';
     const t=document.createElement('div'); t.className='row bbhead';
-    t.innerHTML='<b>Bass Boost</b>';
+    t.innerHTML='<b>Бас-буст</b>';
     const sum=document.createElement('span'); sum.className='bbsum';
     const ar=document.createElement('span'); ar.className='bbarrow'; ar.textContent='▾';
     t.appendChild(sum); t.appendChild(ar);
