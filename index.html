@@ -738,7 +738,7 @@ function buildParams(){
   const mkRange=(p,i)=>{
     const r=document.createElement('input');
     r.type='range'; r.min=p.min; r.max=p.max; r.id='r'+i;
-    r.step=(p.k===4||p.k===6)?1:((p.k===0||p.k===5)?0.1:(p.max-p.min)/120);
+    r.step=(p.k===4||p.k===6)?1:((p.k===0||p.k===5||p.k===7)?0.1:(p.max-p.min)/120);
     r.value=p.v;
     return r;
   };
@@ -855,8 +855,8 @@ function buildParams(){
     return d;
   };
 
-  // Порядок внутри группы: громкость → срез → Bass Boost → Mute.
-  const orderOf=p=>p.k===0?0:(p.k===4?1:((p.k===5||p.k===6)?2:(p.k===3?3:4)));
+  // Порядок внутри группы: громкость → срез → Bass Boost → лимитер → Mute.
+  const orderOf=p=>p.k===0?0:(p.k===4?1:((p.k===5||p.k===6)?2:(p.k===7?3:(p.k===3?4:5))));
   const groups=[];
   S.params.forEach((p,i)=>{
     const g=groupOf(p);
