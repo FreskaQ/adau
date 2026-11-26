@@ -8,10 +8,16 @@
 <meta name=apple-mobile-web-app-status-bar-style content=black-translucent>
 <title>ADAU DSP</title>
 <style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;
+ src:url(fonts/inter-cyrillic.woff2) format('woff2');
+ unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;
+ src:url(fonts/inter-latin.woff2) format('woff2');
+ unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 *{box-sizing:border-box}
 :root{--bg:#0f131a;--card:#171d27;--line:#232c3b;--tx:#e9eff8;--mut:#8794a8;--acc:#4f8cff}
 body{margin:0;padding:0 0 30px;background:var(--bg);color:var(--tx);
- font-family:system-ui,-apple-system,Segoe UI,sans-serif;-webkit-tap-highlight-color:transparent}
+ font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
  padding:14px 14px 8px;background:rgba(15,19,26,.9);backdrop-filter:blur(12px)}
 header b{font-size:17px;font-weight:650;letter-spacing:.2px}
@@ -786,7 +792,7 @@ function buildParams(){
   // Подпись в интерфейсе: номер канала (он есть в params.h) не показываем —
   // канал и так виден по заголовку группы «Выход 1 / Выход 2».
   const dispName=p=>{
-    if(p.k===3) return 'Тишина';
+    if(p.k===3) return 'Без звука';
     return (p.k===0||p.k===4||p.k===7)
       ? p.l.replace(/\s*\d+\s*$/,'').trim() : p.l;
   };
@@ -801,13 +807,13 @@ function buildParams(){
     // Mute: выключатель. Галочка = тишина (в DSP 1.0 = звук, 0 = тишина)
     if(p.k===3){
       const st=document.createElement('span');
-      st.id='v'+i; st.className='val'+((p.v<0.5)?' off':''); st.textContent=(p.v<0.5)?'тишина':'звук';
+      st.id='v'+i; st.className='val'+((p.v<0.5)?' off':''); st.textContent=(p.v<0.5)?'вкл':'выкл';
       t.appendChild(st);
       const sw=document.createElement('label'); sw.className='sw';
       const cb=document.createElement('input'); cb.type='checkbox'; cb.id='c'+i;
       cb.checked=p.v<0.5;
       cb.onchange=()=>{
-        st.textContent=cb.checked?'тишина':'звук';
+        st.textContent=cb.checked?'вкл':'выкл';
         st.classList.toggle('off',cb.checked);
         send(i,cb.checked?0:1);
       };

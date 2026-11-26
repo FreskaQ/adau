@@ -1,6 +1,7 @@
 ﻿// Офлайн-кэш: пульт работает без интернета, связь с платой идёт по BLE.
-const CACHE = "adau-ble-v62";
-const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const CACHE = "adau-ble-v64";
+const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png",
+  "fonts/inter-cyrillic.woff2", "fonts/inter-latin.woff2"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
