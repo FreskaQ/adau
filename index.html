@@ -47,7 +47,7 @@ section.page{padding:0 14px}
 /* параметры: группы «Выход 1 / Выход 2 / Общее» */
 .group{margin:14px 0 2px}
 .group h2{margin:0 0 6px 4px;font-size:11px;font-weight:650;letter-spacing:.1em;
- text-transform:uppercase;color:#68778d}
+ text-transform:uppercase;color:#7b8ba1}
 .plist{background:var(--card);border-radius:15px;padding:0 13px}
 .prow{padding:9px 0 10px;border-bottom:1px solid var(--line)}
 .prow:last-child{border-bottom:0}
@@ -71,8 +71,10 @@ input[type=range]{-webkit-appearance:none;width:100%;height:22px;background:tran
 input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#333e51}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;
  border-radius:50%;background:var(--acc);border:2px solid #0f131a;box-shadow:0 1px 4px #0007}
-.val{cursor:pointer;border-bottom:1px dashed #3c475b;font-variant-numeric:tabular-nums}
+.val{cursor:pointer;border-bottom:1px dashed #3c475b;font-variant-numeric:tabular-nums;font-weight:600}
 .val.off{color:#ff7b72;border-bottom-color:#5a2a2e}
+/* Mute: «вкл/выкл» и тумблер — одной группой справа */
+.muteend{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto}
 input[type=checkbox]{accent-color:var(--acc);width:20px;height:20px;margin:0}
 .sw{position:relative;display:inline-block;width:50px;height:28px;margin:0;flex:0 0 auto}
 .sw input{opacity:0;width:0;height:0;margin:0}
@@ -81,6 +83,8 @@ input[type=checkbox]{accent-color:var(--acc);width:20px;height:20px;margin:0}
  background:#fff;transition:.2s}
 .sw input:checked+i{background:#e5484d}
 .sw input:checked+i:after{transform:translateX(22px)}
+/* «Подсветка вкл» — синяя, красный оставляем только для Mute */
+.sw.acc input:checked+i{background:var(--acc)}
 input[type=text],input[type=password],input[type=number],select{
  width:100%;padding:11px;border-radius:10px;border:1px solid #333c4d;background:#0e1219;
  color:#e7ecf3;font-size:15px;margin:4px 0 12px}
@@ -325,7 +329,7 @@ a{color:#5fb3ff;text-decoration:none}
   <div class=card>
     <div class=row>
       <div><b class=cardtitle>Подсветка</b><div class=muted id=l-mode>—</div></div>
-      <label class=sw><input type=checkbox id=l-on><i></i></label>
+      <label class="sw acc"><input type=checkbox id=l-on><i></i></label>
     </div>
     <div class=seg id=l-modes>
       <button data-m=0>VU</button>
@@ -613,6 +617,8 @@ let S=null, timers={}, sent={}, bbOpen={};
 const inflight={}, queued={};
 const fmt=(v,u)=>(+v).toFixed(1)+(u?' '+u:'');
 const fmtN=v=>(+v).toFixed(1);
+// Частоты (срез, частота Bass Boost) — целые Гц, остальное — 0,1.
+const fmtP=(p,v)=>(p.k===4||p.k===6)?String(Math.round(+v)):fmtN(v);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ------------------------------------------------------------ BLE (Web Bluetooth)
@@ -755,31 +761,31 @@ function buildParams(){
     const vb=document.createElement('span'); vb.className='valbox';
     const vv=document.createElement('input');
     vv.className='num'; vv.id='v'+i; vv.type='text';
-    vv.inputMode='decimal'; vv.autocomplete='off'; vv.value=fmtN(p.v);
+    vv.inputMode='decimal'; vv.autocomplete='off'; vv.value=fmtP(p,p.v);
     vb.appendChild(vv);
     if(after) r._after=after;
     if(p.u){
       const un=document.createElement('span');
       un.className='unit'; un.textContent=p.u; un.title='сброс к 0 дБ';
       // тап по единице — точный 0 дБ (или значение по умолчанию)
-      un.onclick=()=>{ const d=(p.k===0)?0:p.d; r.value=d; vv.value=fmtN(d); send(i,d); if(after) after(); };
+      un.onclick=()=>{ const d=(p.k===0)?0:p.d; r.value=d; vv.value=fmtP(p,d); send(i,d); if(after) after(); };
       vb.appendChild(un);
     }
     r.oninput=()=>{
       let v=+r.value;
       if(p.k===0 && Math.abs(v)<0.6){ v=0; r.value=0; }   // прилипание к 0 дБ
-      vv.value=fmtN(v);
+      vv.value=fmtP(p,v);
       send(i,v);
       if(after) after();
     };
     // Ручной ввод: Enter или уход из поля. Запятая тоже принимается.
     const commit=()=>{
       let t=parseFloat(String(vv.value).replace(',','.'));
-      if(!isFinite(t)){ vv.value=fmtN(+r.value); return; }   // мусор — вернуть как было
+      if(!isFinite(t)){ vv.value=fmtP(p,+r.value); return; }   // мусор — вернуть как было
       t=Math.min(p.max,Math.max(p.min,t));                  // clamp в диапазон
       t=(p.k===4||p.k===6)?Math.round(t):(Math.round(t*10)/10);  // Гц — целые, дБ — 0,1
       if(p.k===0 && Math.abs(t)<0.6) t=0;                   // прилипание к 0 дБ
-      vv.value=fmtN(t);
+      vv.value=fmtP(p,t);
       if(Math.abs(t-(+r.value))>1e-6){ r.value=t; send(i,t); }
       if(after) after();
     };
@@ -792,8 +798,7 @@ function buildParams(){
   // Подпись в интерфейсе: номер канала (он есть в params.h) не показываем —
   // канал и так виден по заголовку группы «Выход 1 / Выход 2».
   const dispName=p=>{
-    if(p.k===3) return 'Без звука';
-    return (p.k===0||p.k===4||p.k===7)
+    return (p.k===0||p.k===3||p.k===4||p.k===7)
       ? p.l.replace(/\s*\d+\s*$/,'').trim() : p.l;
   };
 
@@ -804,11 +809,14 @@ function buildParams(){
     t.innerHTML='<b>'+esc(dispName(p))+'</b>';
     d.appendChild(t);
 
-    // Mute: выключатель. Галочка = тишина (в DSP 1.0 = звук, 0 = тишина)
+    // Mute: выключатель. Галочка = тишина (в DSP 1.0 = звук, 0 = тишина).
+    // Значение и тумблер держим рядом справа, иначе «вкл/выкл» висит
+    // посреди строки. Тап по слову тоже переключает.
     if(p.k===3){
+      const end=document.createElement('span'); end.className='muteend';
       const st=document.createElement('span');
       st.id='v'+i; st.className='val'+((p.v<0.5)?' off':''); st.textContent=(p.v<0.5)?'вкл':'выкл';
-      t.appendChild(st);
+      end.appendChild(st);
       const sw=document.createElement('label'); sw.className='sw';
       const cb=document.createElement('input'); cb.type='checkbox'; cb.id='c'+i;
       cb.checked=p.v<0.5;
@@ -817,8 +825,10 @@ function buildParams(){
         st.classList.toggle('off',cb.checked);
         send(i,cb.checked?0:1);
       };
+      st.onclick=()=>cb.click();
       sw.appendChild(cb); sw.appendChild(document.createElement('i'));
-      t.appendChild(sw);
+      end.appendChild(sw);
+      t.appendChild(end);
       return d;
     }
 
@@ -832,7 +842,7 @@ function buildParams(){
   const mkBass=(a,ia,b,ib)=>{
     const d=document.createElement('div'); d.className='prow bb';
     const t=document.createElement('div'); t.className='row bbhead';
-    t.innerHTML='<b>Бас-буст</b>';
+    t.innerHTML='<b>Bass Boost</b>';
     const sum=document.createElement('span'); sum.className='bbsum';
     const ar=document.createElement('span'); ar.className='bbarrow'; ar.textContent='▾';
     t.appendChild(sum); t.appendChild(ar);
@@ -982,8 +992,9 @@ function status(){
   }
   const da0=$('#dot-adau');
   if(da0){
-    da0.className='dot small '+(s.adau?'ok':'bad');
-    da0.title=s.adau?'ADAU1701: отвечает':'ADAU1701: нет ответа';
+    // Без связи — нейтральный серый: красный оставляем для «плата молчит».
+    da0.className='dot small '+(!on?'':(s.adau?'ok':'bad'));
+    da0.title=!on?'ADAU1701: нет связи':(s.adau?'ADAU1701: отвечает':'ADAU1701: нет ответа');
     da0.setAttribute('aria-label',da0.title);
   }
 
@@ -1027,7 +1038,7 @@ function syncParams(){
       const cb=$('#c'+i);
       if(cb && cb!==document.activeElement){
         cb.checked=q.v<0.5;
-        el.textContent=(q.v<0.5)?'тишина':'звук';
+        el.textContent=(q.v<0.5)?'вкл':'выкл';
         el.classList.toggle('off',q.v<0.5);
       }
       return;
@@ -1037,7 +1048,7 @@ function syncParams(){
     if(pend && Date.now()-pend.t<900 && Math.abs(pend.v-q.v)>0.05) return;
     const r=$('#r'+i) || el.closest('.prow').querySelector('input[type=range]');
     if(!r || r===document.activeElement || el===document.activeElement) return;
-    if(Math.abs(+r.value-q.v)>0.05){ r.value=q.v; el.value=fmtN(q.v); }
+    if(Math.abs(+r.value-q.v)>0.05){ r.value=q.v; el.value=fmtP(q,q.v); }
     if(r._after) r._after();
   });
 }
@@ -1058,7 +1069,9 @@ function applyState(o){
     if(o.led) S.led=o.led;
     o.params.forEach((q,i)=>{ if(S.params[i]) S.params[i].v=q.v; });
   }
-  syncParams(); syncSlots(); status(); syncLed(); applyModeUI(-1);
+  syncParams(); syncSlots(); status(); syncLed();
+  // Если led ещё не пришёл — показываем дефолтный VU, а не пустую страницу.
+  applyModeUI((S&&S.led&&S.led.mode!=null)?S.led.mode:0);
 }
 
 async function refresh(silent){
@@ -1922,7 +1935,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 if(!S) $('#params').innerHTML='<div class=card><b>Плата не подключена</b>'+
-  '<p class=hint>Нажми «Подключить» в шапке или открой вкладку <b>BLE</b> внизу.<br>'+
+  '<p class=hint>Нажми красную кнопку Bluetooth в шапке — откроется подключение.<br>'+
   'Дальше пульт сам подтянет настройки.</p></div>';
 
 setupTips();
