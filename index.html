@@ -307,6 +307,73 @@ a{color:#5fb3ff;text-decoration:none}
   .eqrow input[type=range]{margin-top:3px}
   .eqrow input.num{width:5.2em;font-size:16px}
   .eqhint{margin:8px 0 0;font-size:11px;color:#72839a;line-height:1.4}
+  /* ---- эквалайзер: полный экран в горизонтальной ориентации ---- */
+  .eqfsbtn{margin:0 0 0 auto;min-height:32px;padding:5px 9px;font-size:12px;font-weight:600;
+    display:inline-flex;align-items:center;gap:5px;background:#1d2839;color:#cfdcf1;
+    border:1px solid #2b3a52;border-radius:9px;flex:0 0 auto}
+  .eqfsbtn svg{width:15px;height:15px;display:block}
+  .eqfsbtn.on{background:#223a5e;border-color:#3d5a85;color:#eaf2ff}
+  details.eqcard>summary>b{flex:0 0 auto}
+  details.eqcard>summary>.muted{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  @media (max-width:420px){
+    details.eqcard>summary>.muted{display:none}
+  }
+  body.eq-land{overflow:hidden}
+  body.eq-land header,body.eq-land nav{display:none!important}
+  body.eq-land #toast{bottom:8px}
+  body.eq-land #eq{position:fixed;inset:0;z-index:60;max-width:none;margin:0;padding:0;
+    background:#0b0f16;display:block!important}
+  body.eq-land #eq .eqcard{position:absolute;inset:0;margin:0;border:0;border-radius:0;
+    display:block;overflow:hidden;background:#0b0f16}
+  body.eq-land #eq .eqcard>summary{display:flex;align-items:center;gap:8px;height:35px;min-height:35px;
+    padding:2px 12px;font-size:13px;border-bottom:1px solid #1e2836}
+  body.eq-land #eq .eqcard>summary:after{display:none}
+  body.eq-land #eq .eqcard .body{position:absolute;left:0;right:0;top:35px;bottom:0;overflow:hidden;
+    padding:6px 10px 8px;display:grid;gap:6px 10px;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"presets outs" "graph graph" "bands bands"}
+  body.eq-land #eq .eqpsec{grid-area:presets;min-width:0;margin:0;overflow:visible}
+  body.eq-land #eq .eqpres{flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:1px 0 2px;
+    -webkit-overflow-scrolling:touch;scrollbar-width:thin}
+  body.eq-land #eq .eqpres::-webkit-scrollbar{height:4px}
+  body.eq-land #eq .eqpres button{flex:0 0 auto;min-height:30px;padding:4px 9px;
+    font-size:11.5px;line-height:1.2;white-space:nowrap}
+  body.eq-land #eq .eqpedit{position:absolute;left:10px;right:10px;top:42px;z-index:40;
+    max-width:420px;margin:0;background:#0f1724;border-color:#2b3a52;box-shadow:0 10px 28px #000c}
+  body.eq-land #eq .eqouts{grid-area:outs;margin:0;align-self:center;justify-self:end;flex:0 0 auto}
+  body.eq-land #eq .eqouts button{flex:0 0 auto;min-height:30px;padding:4px 8px;font-size:11.5px;
+    white-space:nowrap}
+  body.eq-land #eq .eqgwrap{grid-area:graph;margin:0;min-height:0;display:flex;align-items:stretch}
+  body.eq-land #eq .eqgwrap svg{width:100%;height:100%;min-height:0;touch-action:none}
+  body.eq-land #eq .eqbands{grid-area:bands;margin:0;gap:4px;
+    grid-template-columns:repeat(auto-fit,minmax(52px,1fr))}
+  body.eq-land #eq .eqbands button{min-height:32px;padding:3px 2px;font-size:11px}
+  body.eq-land #eq .eqbands button b{font-size:11.5px}
+  body.eq-land #eq .eqbands button span{font-size:9.5px}
+  /* параметры полосы — всплывающее меню поверх графика по второму тапу */
+  body.eq-land #eq .eqedit{display:none;position:absolute;right:10px;top:46px;
+    width:min(330px,58vw);max-height:calc(100% - 56px);overflow-y:auto;z-index:45;
+    padding:8px 10px 9px;background:#111823;border:1px solid #2b3a52;border-radius:12px;
+    box-shadow:0 12px 32px #000c}
+  body.eq-land.eq-bed-open #eq .eqedit{display:block}
+  body.eq-land #eq .eqedit .row{padding-bottom:2px}
+  body.eq-land #eq .eqedit .eqrow{padding:6px 0 0}
+  body.eq-land #eq .eqedit input[type=range]{height:24px}
+  body.eq-land #eq .eqcard .body>.hint{display:none}
+  @media (orientation:landscape) and (max-height:560px){
+    body.eq-land #eq .eqcard .body{gap:5px 8px;padding:5px 8px 6px}
+    body.eq-land #eq .eqbands{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
+  }
+  @media (orientation:landscape) and (max-height:420px){
+    body.eq-land #eq .eqedit{top:44px;width:min(320px,56vw);padding:5px 8px;max-height:calc(100% - 50px)}
+    body.eq-land #eq .eqedit .row{min-height:20px;padding:0 0 1px}
+    body.eq-land #eq .eqedit .eqtype{margin:2px 0 4px;gap:4px}
+    body.eq-land #eq .eqedit .eqtype button{min-height:28px;padding:2px 2px;font-size:10.5px}
+    body.eq-land #eq .eqedit .eqrow{padding:2px 0 0}
+    body.eq-land #eq .eqedit input[type=range]{height:22px;margin-top:0}
+    body.eq-land #eq .eqedit .valbox .unit{font-size:10px}
+  }
 </style></head><body>
 
 <header>
@@ -675,6 +742,7 @@ let S=null, timers={}, sent={}, bbOpen={};
 const inflight={}, queued={};
 let eqOut=0, eqSel=[0,0], eqBuilt=false, eqDrag=null, eqRaf=0;
 let eqActK='', eqAct=-1, eqPopen=false, eqPnew=false, eqPkey='';
+let eqLandOff=false, eqBedOpen=false;
 const eqTimers={}, eqSent={}, eqInflight={}, eqQueued={};
 const fmt=(v,u)=>(+v).toFixed(1)+(u?' '+u:'');
 const fmtN=v=>(+v).toFixed(1);
@@ -791,6 +859,7 @@ function showTab(id){
   lightPoll(id==='light');
   // BMS опрашиваем только пока открыта «Батарея»: ушли — связь рвём.
   bmsPoll(id==='batt');
+  if(typeof syncEqLand==='function') syncEqLand();
 }
 
 $$('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
@@ -989,8 +1058,9 @@ const EQ_OUTS_UI=[{n:'Выход 1'},{n:'Выход 2'}];
 const EQ_TYPES=['Пик','ФНЧ','ВФЧ'];
 const EQ_GRID_F=[20,50,100,200,500,1000,2000,5000,10000,20000];
 const EQ_GRID_L=['20','50','100','200','500','1k','2k','5k','10k','20k'];
-const EQ_W=334, EQ_H=248, EQ_L=20, EQ_R=3, EQ_T=5, EQ_B=16;
-const EQ_PW=EQ_W-EQ_L-EQ_R, EQ_PH=EQ_H-EQ_T-EQ_B;
+const EQ_H=248, EQ_L=20, EQ_R=3, EQ_T=5, EQ_B=16;
+const EQ_PH=EQ_H-EQ_T-EQ_B;
+let EQ_W=334, EQ_PW=EQ_W-EQ_L-EQ_R;
 const EQ_FREQS=Array.from({length:161},(_,i)=>EQ_FMIN*Math.pow(EQ_FMAX/EQ_FMIN,i/160));
 const eqFx=f=>EQ_L+EQ_PW*Math.log(f/EQ_FMIN)/Math.log(EQ_FMAX/EQ_FMIN);
 const eqGy=g=>EQ_T+EQ_PH*(1-(Math.max(-EQ_GMAX,Math.min(EQ_GMAX,+g))+EQ_GMAX)/(2*EQ_GMAX));
@@ -1098,7 +1168,10 @@ function buildEq(){
   const box=$('#eq'); if(!box) return;
   box.hidden=false;
   box.innerHTML='<details class="card eqcard" id="eqcard" open>'
-    +'<summary><b>Эквалайзер</b><span class=muted id=eq-sub></span></summary>'
+    +'<summary><b>Эквалайзер</b><span class=muted id=eq-sub></span>'
+    +'<button type=button class=eqfsbtn id=eq-fs title="На весь экран (поверни телефон горизонтально)">'
+    +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'
+    +'<span id=eq-fs-t>Во весь экран</span></button></summary>'
     +'<div class="body">'
     +'<div class=eqpsec><div class=eqpres id=eqpresets></div><div class=eqpedit id=eqpedit hidden></div></div>'
     +'<div class=eqouts id=eqouts></div>'
@@ -1114,35 +1187,52 @@ function buildEq(){
       if(eqOut===i) return;
       eqOut=i;
       try{ localStorage.setItem('eqOut',String(i)); }catch(e){}
+      eqBedOpen=false; syncEqBed();
       updateEqOut(); renderEqBands(); renderEqEditor(); drawEqGraph();
     };
     $('#eqouts').appendChild(b);
   });
   try{ const v=+localStorage.getItem('eqOut'); if(v===1) eqOut=1; }catch(e){}
+  const fbtn=$('#eq-fs');
+  if(fbtn) fbtn.onclick=ev=>{ ev.preventDefault(); ev.stopPropagation(); toggleEqFull(); };
   const svg=$('#eqgraph');
   svg.addEventListener('pointerdown',ev=>{
     const t=ev.target.closest && ev.target.closest('.eqnode'); if(!t) return;
     ev.preventDefault();
     const b=+t.dataset.b;
-    if(eqSel[eqOut]!==b){ eqSel[eqOut]=b; renderEqEditor(); updateEqBands(); }
-    eqDrag={b:b,id:ev.pointerId};
+    const wasSel=(eqSel[eqOut]===b);
+    if(!wasSel){
+      eqSel[eqOut]=b;
+      eqBedOpen=false; syncEqBed();
+      renderEqEditor(); updateEqBands();
+    }
+    eqDrag={b:b,id:ev.pointerId,x0:ev.clientX,y0:ev.clientY,moved:false,sel:wasSel};
     try{ svg.setPointerCapture(ev.pointerId); }catch(e){}
     drawEqGraph();
   });
   svg.addEventListener('pointermove',ev=>{
     if(!eqDrag || ev.pointerId!==eqDrag.id) return;
     ev.preventDefault();
-    const r=svg.getBoundingClientRect();
-    const x=(ev.clientX-r.left)/r.width*EQ_W, y=(ev.clientY-r.top)/r.height*EQ_H;
-    const b=eqDrag.b, band=S.eq[eqOut] && S.eq[eqOut][b]; if(!band) return;
-    band[0]=Math.round(eqXF(x));
-    band[2]=Math.round(eqYG(y)*10)/10;
+    if(!eqDrag.moved){
+      const dx=ev.clientX-eqDrag.x0, dy=ev.clientY-eqDrag.y0;
+      if(dx*dx+dy*dy<36) return;            // ещё тап, а не перетаскивание
+      eqDrag.moved=true;
+      if(eqBedOpen){ eqBedOpen=false; syncEqBed(); }
+    }
+    const pt=eqSvgXY(svg,ev), b=eqDrag.b;
+    const band=S.eq[eqOut] && S.eq[eqOut][b]; if(!band) return;
+    band[0]=Math.round(eqXF(pt.x));
+    band[2]=Math.round(eqYG(pt.y)*10)/10;
     queueEqRedraw(); sendEq(eqOut,b);
   });
   const endDrag=ev=>{
     if(eqDrag && ev.pointerId===eqDrag.id){
+      const d=eqDrag;
       eqDrag=null;
       try{ svg.releasePointerCapture(ev.pointerId); }catch(e){}
+      // второй тап по уже выбранной полосе (в полноэкранном режиме)
+      // открывает/закрывает меню параметров полосы
+      if(ev.type==='pointerup' && !d.moved && d.sel) eqBandTap(d.b);
     }
   };
   svg.addEventListener('pointerup',endDrag);
@@ -1168,9 +1258,7 @@ function renderEqBands(){
     const btn=document.createElement('button');
     btn.type='button'; btn.dataset.b=b;
     btn.innerHTML='<b>'+(b+1)+'</b><span></span>';
-    btn.onclick=()=>{
-      if(eqSel[eqOut]!==b){ eqSel[eqOut]=b; renderEqEditor(); updateEqBands(); drawEqGraph(); }
-    };
+    btn.onclick=()=>eqBandTap(b);
     box.appendChild(btn);
   });
   updateEqBands();
@@ -1287,6 +1375,117 @@ function clearEqPending(){
   for(const k in eqTimers){ clearTimeout(eqTimers[k]); delete eqTimers[k]; }
   for(const k in eqQueued) delete eqQueued[k];
   for(const k in eqSent) delete eqSent[k];
+}
+
+// ---- эквалайзер во весь экран: в горизонтальной ориентации страница
+// разворачивается на весь экран (сверху пресеты и выходы, ниже крупный
+// график во всю ширину и ряд полос под ним), кнопка «Во весь экран»
+// дополнительно просит Fullscreen + блокировку поворота в ландшафт
+// (на Android это работает в Chrome/PWA).
+const eqLandMq=window.matchMedia ? window.matchMedia('(orientation: landscape)') : null;
+// В полноэкранном режиме график растягивается на всю ширину: подбираем
+// ширину viewBox под пропорции области, чтобы не было пустых полей по бокам.
+function eqFitGraph(){
+  const svg=$('#eqgraph'); if(!svg) return false;
+  let w=334;
+  if(document.body.classList.contains('eq-land')){
+    const gw=svg.parentElement, r=gw ? gw.getBoundingClientRect() : null;
+    if(r && r.width>80 && r.height>80)
+      w=Math.max(334,Math.min(1000,Math.round(EQ_H*r.width/r.height)));
+  }
+  if(w===EQ_W) return false;
+  EQ_W=w; EQ_PW=EQ_W-EQ_L-EQ_R;
+  svg.setAttribute('viewBox','0 0 '+EQ_W+' '+EQ_H);
+  return true;
+}
+function eqSvgXY(svg,ev){
+  const r=svg.getBoundingClientRect();
+  const k=Math.min(r.width/EQ_W, r.height/EQ_H)||1;
+  const ox=(r.width-EQ_W*k)/2, oy=(r.height-EQ_H*k)/2;
+  return {x:(ev.clientX-r.left-ox)/k, y:(ev.clientY-r.top-oy)/k};
+}
+function updateEqFsBtn(){
+  const b=$('#eq-fs'); if(!b) return;
+  const full=!!document.fullscreenElement;
+  const on=full || document.body.classList.contains('eq-land');
+  b.classList.toggle('on',on);
+  b.title=on?'Обычный вид':'На весь экран (поверни телефон горизонтально)';
+  const sp=$('#eq-fs-t'); if(sp) sp.textContent=on?'Свернуть':'Во весь экран';
+}
+function eqBedFull(){ return document.body.classList.contains('eq-land'); }
+function syncEqBed(){
+  document.body.classList.toggle('eq-bed-open', eqBedOpen && eqBedFull());
+}
+// Тап по полосе (точке на графике или чипсу): первый выбирает полосу,
+// в полноэкранном режиме второй тап по выбранной открывает/закрывает меню
+// с ручным вводом параметров. Перетаскивание точки меню не открывает.
+function eqBandTap(b){
+  if(eqSel[eqOut]!==b){
+    eqSel[eqOut]=b;
+    eqBedOpen=false; syncEqBed();
+    renderEqEditor(); updateEqBands(); drawEqGraph();
+    return;
+  }
+  if(eqBedFull()){
+    eqBedOpen=!eqBedOpen;
+    syncEqBed();
+  }
+}
+function syncEqLand(){
+  const page=$('#eq');
+  const active=!!(page && page.classList.contains('on'));
+  const land=active && !!(eqLandMq && eqLandMq.matches) && !eqLandOff;
+  document.body.classList.toggle('eq-land',land);
+  if(land){
+    const c=$('#eqcard'); if(c && !c.open) c.open=true;
+  }else{
+    eqBedOpen=false;
+  }
+  syncEqBed();
+  if(eqFitGraph() && S && S.eq) drawEqGraph();
+  updateEqFsBtn();
+}
+window.addEventListener('resize',()=>{
+  const page=$('#eq');
+  if(page && page.classList.contains('on')) syncEqLand();
+});
+function eqMqChanged(){ eqLandOff=false; syncEqLand(); }
+if(eqLandMq){
+  if(eqLandMq.addEventListener) eqLandMq.addEventListener('change',eqMqChanged);
+  else if(eqLandMq.addListener) eqLandMq.addListener(eqMqChanged);
+}
+document.addEventListener('fullscreenchange',()=>{
+  if(!document.fullscreenElement && screen.orientation && screen.orientation.unlock){
+    try{ screen.orientation.unlock(); }catch(e){}
+  }
+  syncEqLand();
+});
+async function toggleEqFull(){
+  if(document.fullscreenElement){
+    eqLandOff=true;
+    try{ await document.exitFullscreen(); }catch(e){}
+    if(screen.orientation && screen.orientation.unlock){ try{ screen.orientation.unlock(); }catch(e){} }
+    syncEqLand();
+    return;
+  }
+  if(document.body.classList.contains('eq-land')){
+    // уже развёрнуто поворотом: кнопка сворачивает в обычный вид
+    eqLandOff=true;
+    syncEqLand();
+    return;
+  }
+  const root=document.documentElement;
+  if(root.requestFullscreen){
+    try{
+      await root.requestFullscreen();
+      if(screen.orientation && screen.orientation.lock){
+        try{ await screen.orientation.lock('landscape'); }catch(e){}
+      }
+    }catch(e){ toast('полный экран недоступен'); }
+  }
+  eqLandOff=false;
+  syncEqLand();
+  setTimeout(syncEqLand,120);
 }
 
 function mergeEq(neq){
