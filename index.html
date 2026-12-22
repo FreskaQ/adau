@@ -253,6 +253,47 @@ a{color:#5fb3ff;text-decoration:none}
   .bcell .bar{height:5px;border-radius:4px;background:#222c3a;overflow:hidden;margin-top:6px}
   .bcell .bar i{display:block;height:100%;background:#4f8cff;border-radius:4px}
   .bcell .bar i.lo{background:#e5a13a}
+  /* ======================= эквалайзер ======================= */
+  #eq .body{padding:11px 12px 9px}
+  .eqpres{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+  .eqpres button{margin:0;min-height:34px;padding:7px 11px;font-size:12.5px;font-weight:600;
+    background:#1d2839;color:#c7d5ea;border:1px solid #2b3a52;border-radius:9px}
+  .eqouts{display:flex;gap:6px;margin:0 0 8px}
+  .eqouts button{flex:1;margin:0;min-height:38px;padding:7px 8px;font-size:13px;
+    background:#1d2839;color:#c7d5ea;border:1px solid #2b3a52;border-radius:10px}
+  .eqouts button.on{background:linear-gradient(180deg,#5a97ff,#3d78e6);color:#fff;border-color:#6aa2ff}
+  .eqgwrap{background:#0c121c;border:1px solid #1e2a3d;border-radius:12px;overflow:hidden;margin:0 0 10px}
+  .eqgwrap svg{display:block;width:100%;height:auto;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+  .eqnode{cursor:grab;touch-action:none}
+  .eqnode:active{cursor:grabbing}
+  .eqbands{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:6px;margin:0 0 10px}
+  .eqbands button{margin:0;min-height:40px;padding:5px 4px;font-size:12px;line-height:1.2;
+    background:#1a2434;color:#c7d5ea;border:1px solid #263449;border-radius:10px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .eqbands button b{font-size:12.5px;font-weight:650}
+  .eqbands button span{font-size:10.5px;color:#8b9bb2;font-variant-numeric:tabular-nums}
+  .eqbands button.on{border-color:#5a97ff;background:#1d2d49;box-shadow:0 0 0 1px #5a97ff55}
+  .eqbands button.byp span{color:#ff8a85}
+  .eqbands button.byp b{color:#8b9bb2}
+  .eqedit{background:#111823;border:1px solid #1e2836;border-radius:12px;padding:10px 11px 12px}
+  .eqedit .row{padding:0 0 4px}
+  .eqedit b{font-size:14.5px}
+  .eqbyp{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#9aa7b8}
+  .eqbyp .sw{width:44px;height:24px}
+  .eqbyp .sw i:after{width:18px;height:18px}
+  .eqbyp .sw input:checked+i:after{transform:translateX(20px)}
+  .eqedit .seg.eqtype{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:4px 0 10px}
+  .eqedit .seg.eqtype button{min-height:34px;padding:6px 3px;font-size:11.5px;margin:0;
+    background:#212c3e;color:#c3d1e6;border:1px solid #2b3a52;border-radius:9px}
+  .eqedit .seg.eqtype button.on{background:linear-gradient(180deg,#5a97ff,#3d78e6);color:#fff;border-color:#6aa2ff}
+  .eqrow{padding:8px 0 2px;border-top:1px solid #1d2736}
+  .eqrow:first-of-type{border-top:0;padding-top:0}
+  .eqrow .row{padding:0}
+  .eqrow .eqcap{font-size:12px;color:#93a2b7}
+  .eqrow .valbox .unit{cursor:default}
+  .eqrow input[type=range]{margin-top:3px}
+  .eqrow input.num{width:5.2em;font-size:16px}
+  .eqhint{margin:8px 0 0;font-size:11px;color:#72839a;line-height:1.4}
 </style></head><body>
 
 <header>
@@ -272,9 +313,11 @@ a{color:#5fb3ff;text-decoration:none}
 
 <section id=main class=page>
   <div id=params></div>
+  <div id=eq hidden></div>
   <div class=card>
     <div class=row><b>Пресеты</b><span class=muted id=s-preset></span></div>
     <div id=slots></div>
+    <p class=hint>Слот сохраняет и регуляторы, и эквалайзер.</p>
   </div>
 </section>
 
@@ -615,6 +658,8 @@ a{color:#5fb3ff;text-decoration:none}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let S=null, timers={}, sent={}, bbOpen={};
 const inflight={}, queued={};
+let eqOut=0, eqSel=[0,0], eqBuilt=false, eqDrag=null, eqRaf=0;
+const eqTimers={}, eqSent={}, eqInflight={}, eqQueued={};
 const fmt=(v,u)=>(+v).toFixed(1)+(u?' '+u:'');
 const fmtN=v=>(+v).toFixed(1);
 // Частоты (срез, частота Bass Boost) — целые Гц, остальное — 0,1.
@@ -677,7 +722,7 @@ function onChunk(e){
     ble.buf=ble.buf.slice(k+1);
     if(line) onLine(line);
   }
-  if(ble.buf.length>4000) ble.buf='';
+  if(ble.buf.length>32000) ble.buf='';
 }
 
 // Команда с ответом (state / preset / defaults / ping).
@@ -919,6 +964,368 @@ function send(i,v){
   timers[i]=setTimeout(()=>{ sent[i].t=Date.now(); pushParam(i,v); },60);
 }
 
+// ------------------------------------------------------------ эквалайзер
+// 14 полос (6 + 8). Полоса в JSON: [частота, Q, усиление_дБ, тип, обход].
+// Кривая считается теми же формулами RBJ, что и в прошивке, поэтому график
+// совпадает с тем, что реально уходит в ADAU1701.
+const EQ_FMIN=20, EQ_FMAX=20000, EQ_GMAX=18, EQ_QMIN=0.1, EQ_QPEAK=10, EQ_QSHELF=1.0;
+const EQ_OUTS_UI=[{n:'Выход 1'},{n:'Выход 2'}];
+const EQ_TYPES=['Пик','Низкая полка','Высокая полка'];
+const EQ_GRID_F=[20,50,100,200,500,1000,2000,5000,10000,20000];
+const EQ_GRID_L=['20','50','100','200','500','1k','2k','5k','10k','20k'];
+const EQ_W=334, EQ_H=248, EQ_L=20, EQ_R=3, EQ_T=5, EQ_B=16;
+const EQ_PW=EQ_W-EQ_L-EQ_R, EQ_PH=EQ_H-EQ_T-EQ_B;
+const EQ_FREQS=Array.from({length:161},(_,i)=>EQ_FMIN*Math.pow(EQ_FMAX/EQ_FMIN,i/160));
+const eqFx=f=>EQ_L+EQ_PW*Math.log(f/EQ_FMIN)/Math.log(EQ_FMAX/EQ_FMIN);
+const eqGy=g=>EQ_T+EQ_PH*(1-(Math.max(-EQ_GMAX,Math.min(EQ_GMAX,+g))+EQ_GMAX)/(2*EQ_GMAX));
+const eqXF=x=>EQ_FMIN*Math.pow(EQ_FMAX/EQ_FMIN,Math.max(0,Math.min(1,(x-EQ_L)/EQ_PW)));
+const eqYG=y=>EQ_GMAX-Math.max(0,Math.min(1,(y-EQ_T)/EQ_PH))*2*EQ_GMAX;
+const eqQMax=t=>(+t===0?EQ_QPEAK:EQ_QSHELF);
+const eqF2R=f=>1000*Math.log(Math.max(EQ_FMIN,Math.min(EQ_FMAX,+f))/EQ_FMIN)/Math.log(EQ_FMAX/EQ_FMIN);
+const eqR2F=x=>Math.round(EQ_FMIN*Math.pow(EQ_FMAX/EQ_FMIN,+x/1000));
+const eqQ2R=(q,t)=>1000*Math.log(Math.max(EQ_QMIN,Math.min(eqQMax(t),+q))/EQ_QMIN)/Math.log(eqQMax(t)/EQ_QMIN);
+const eqR2Q=(x,t)=>EQ_QMIN*Math.pow(eqQMax(t)/EQ_QMIN,+x/1000);
+
+function eqCoef(b){
+  const f=Math.max(EQ_FMIN,Math.min(EQ_FMAX,+b[0]));
+  const q=+b[1], g=+b[2], ty=+b[3];
+  if(+b[4]) return [1,0,0,0,0];
+  const A=Math.pow(10,g/40), w0=2*Math.PI*f/48000, cw=Math.cos(w0), sw=Math.sin(w0);
+  let b0,b1,b2,a0,a1,a2;
+  if(ty===0){
+    const Q=Math.max(EQ_QMIN,Math.min(EQ_QPEAK,q)), al=sw/(2*Q);
+    b0=1+al*A; b1=-2*cw; b2=1-al*A; a0=1+al/A; a1=-2*cw; a2=1-al/A;
+  }else{
+    const S=Math.max(EQ_QMIN,Math.min(EQ_QSHELF,q));
+    const al=sw/2*Math.sqrt((A+1/A)*(1/S-1)+2), sq=2*Math.sqrt(A)*al;
+    if(ty===2){
+      b0=A*((A+1)+(A-1)*cw+sq); b1=-2*A*((A-1)+(A+1)*cw); b2=A*((A+1)+(A-1)*cw-sq);
+      a0=(A+1)-(A-1)*cw+sq; a1=2*((A-1)-(A+1)*cw); a2=(A+1)-(A-1)*cw-sq;
+    }else{
+      b0=A*((A+1)-(A-1)*cw+sq); b1=2*A*((A-1)-(A+1)*cw); b2=A*((A+1)-(A-1)*cw-sq);
+      a0=(A+1)+(A-1)*cw+sq; a1=-2*((A-1)+(A+1)*cw); a2=(A+1)+(A-1)*cw-sq;
+    }
+  }
+  return [b0/a0,b1/a0,b2/a0,-a1/a0,-a2/a0];
+}
+function eqMag(c,f){
+  const w=2*Math.PI*f/48000, c1=Math.cos(w), s1=-Math.sin(w), c2=Math.cos(2*w), s2=-Math.sin(2*w);
+  const nr=c[0]+c[1]*c1+c[2]*c2, ni=c[1]*s1+c[2]*s2;
+  const dr=1-c[3]*c1-c[4]*c2, di=-c[3]*s1-c[4]*s2;
+  return 20*Math.log10((Math.hypot(nr,ni)+1e-12)/(Math.hypot(dr,di)+1e-12));
+}
+function eqPath(vals){
+  let d='';
+  for(let i=0;i<EQ_FREQS.length;i++)
+    d+=(i?'L':'M')+eqFx(EQ_FREQS[i]).toFixed(1)+' '+eqGy(vals[i]).toFixed(1);
+  return d;
+}
+
+function drawEqGraph(){
+  const svg=$('#eqgraph'); if(!svg || !S || !S.eq) return;
+  const bands=S.eq[eqOut]||[], sel=eqSel[eqOut], n=EQ_FREQS.length;
+  let g='<defs><clipPath id="eqclip"><rect x="'+EQ_L+'" y="'+EQ_T+'" width="'+EQ_PW+'" height="'+EQ_PH+'"/></clipPath>'
+    +'<linearGradient id="eqfill" x1="0" y1="0" x2="0" y2="1">'
+    +'<stop offset="0" stop-color="#4f8cff" stop-opacity=".30"/>'
+    +'<stop offset="1" stop-color="#4f8cff" stop-opacity="0"/></linearGradient></defs>';
+  for(let i=0;i<EQ_GRID_F.length;i++){
+    const x=eqFx(EQ_GRID_F[i]).toFixed(1);
+    g+='<line x1="'+x+'" y1="'+EQ_T+'" x2="'+x+'" y2="'+(EQ_T+EQ_PH)+'" stroke="#1a2638" stroke-width="1"/>';
+  }
+  for(const db of [-12,-6,0,6,12]){
+    const y=eqGy(db).toFixed(1);
+    g+='<line x1="'+EQ_L+'" y1="'+y+'" x2="'+(EQ_L+EQ_PW)+'" y2="'+y+'" stroke="'+(db===0?'#33465f':'#1a2638')+'" stroke-width="'+(db===0?1.3:1)+'"/>';
+  }
+  g+='<rect x="'+EQ_L+'" y="'+EQ_T+'" width="'+EQ_PW+'" height="'+EQ_PH+'" fill="none" stroke="#24344a" stroke-width="1"/>';
+  for(let i=0;i<EQ_GRID_F.length;i++){
+    const x=eqFx(EQ_GRID_F[i]);
+    const anchor=i===0?'start':(i===EQ_GRID_F.length-1?'end':'middle');
+    const dx=i===0?2:(i===EQ_GRID_F.length-1?-2:0);
+    g+='<text x="'+(x+dx).toFixed(1)+'" y="'+(EQ_H-4)+'" text-anchor="'+anchor+'" font-size="9" fill="#7d8fa8">'+EQ_GRID_L[i]+'</text>';
+  }
+  for(const db of [12,6,0,-6,-12]){
+    const y=eqGy(db);
+    g+='<text x="1.5" y="'+(y+2.8).toFixed(1)+'" font-size="8.5" fill="'+(db===0?'#8fa4c0':'#6a7e99')+'">'+(db>0?'+':'')+db+'</text>';
+  }
+  const coefs=bands.map(eqCoef), sum=new Array(n).fill(0), ind=[];
+  for(let b=0;b<bands.length;b++){
+    const one=new Array(n), c=coefs[b];
+    for(let i=0;i<n;i++){ const m=eqMag(c,EQ_FREQS[i]); one[i]=m; sum[i]+=m; }
+    if(!(+bands[b][4]) && b!==sel)
+      ind.push('<path d="'+eqPath(one)+'" fill="none" stroke="#7ea6ee" stroke-opacity=".22" stroke-width="1.1"/>');
+  }
+  g+='<g clip-path="url(#eqclip)">'+ind.join('');
+  if(sel>=0 && sel<bands.length && !(+bands[sel][4])){
+    const one=EQ_FREQS.map(f=>eqMag(coefs[sel],f));
+    g+='<path d="'+eqPath(one)+'" fill="none" stroke="#ffb35c" stroke-opacity=".65" stroke-width="1.3"/>';
+  }
+  const curve=eqPath(sum), bx1=eqFx(EQ_FMIN).toFixed(1), bx2=eqFx(EQ_FMAX).toFixed(1), by=EQ_T+EQ_PH;
+  g+='<path d="'+curve+'L'+bx2+' '+by+'L'+bx1+' '+by+'Z" fill="url(#eqfill)"/>';
+  g+='<path d="'+curve+'" fill="none" stroke="#5a97ff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></g>';
+  for(let b=0;b<bands.length;b++){
+    const e=bands[b], x=eqFx(+e[0]), y=eqGy(+e[2]), byp=!!+e[4], on=b===sel;
+    const fill=byp?'#141c29':(on?'#ffb35c':'#4f8cff');
+    const stroke=on?'#ffffff':(byp?'#5c6b82':'#0b0f16');
+    g+='<g class="eqnode" data-b="'+b+'">'
+      +'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(on?10.5:9.5)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(on?2.6:1.8)+'"'+(byp?' stroke-dasharray="3 2"':'')+'/>'
+      +'<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" dy=".33em" text-anchor="middle" font-size="9.5" font-weight="700" fill="'+(byp?'#93a2b7':'#fff')+'" pointer-events="none">'+(b+1)+'</text></g>';
+  }
+  svg.innerHTML=g;
+}
+
+function queueEqRedraw(){
+  if(eqRaf) return;
+  eqRaf=requestAnimationFrame(()=>{ eqRaf=0; drawEqGraph(); updateEqBands(); syncEqEditor(); });
+}
+
+function buildEq(){
+  const box=$('#eq'); if(!box) return;
+  box.hidden=false;
+  box.innerHTML='<details class="card eqcard" id="eqcard" open>'
+    +'<summary><b>Эквалайзер</b><span class=muted id=eq-sub></span></summary>'
+    +'<div class="body">'
+    +'<div class=eqpres id=eqpresets></div>'
+    +'<div class=eqouts id=eqouts></div>'
+    +'<div class=eqgwrap><svg id=eqgraph viewBox="0 0 '+EQ_W+' '+EQ_H+'" preserveAspectRatio="xMidYMid meet" aria-label="АЧХ эквалайзера"></svg></div>'
+    +'<div class=eqbands id=eqbands></div>'
+    +'<div class=eqedit id=eqedit></div>'
+    +'<p class=hint>Тяни точки на графике: влево-вправо — частота, вверх-вниз — усиление. Точный Q, тип полосы и обход — ниже.</p>'
+    +'</div></details>';
+  const pr=$('#eqpresets');
+  (S.eqp||[]).forEach((name,i)=>{
+    const b=document.createElement('button');
+    b.type='button'; b.textContent=name;
+    b.onclick=()=>eqLoadPreset(i,name);
+    pr.appendChild(b);
+  });
+  EQ_OUTS_UI.forEach((d,i)=>{
+    const b=document.createElement('button');
+    b.type='button'; b.textContent=d.n; b.dataset.o=i;
+    b.onclick=()=>{
+      if(eqOut===i) return;
+      eqOut=i;
+      try{ localStorage.setItem('eqOut',String(i)); }catch(e){}
+      updateEqOut(); renderEqBands(); renderEqEditor(); drawEqGraph();
+    };
+    $('#eqouts').appendChild(b);
+  });
+  try{ const v=+localStorage.getItem('eqOut'); if(v===1) eqOut=1; }catch(e){}
+  const svg=$('#eqgraph');
+  svg.addEventListener('pointerdown',ev=>{
+    const t=ev.target.closest && ev.target.closest('.eqnode'); if(!t) return;
+    ev.preventDefault();
+    const b=+t.dataset.b;
+    if(eqSel[eqOut]!==b){ eqSel[eqOut]=b; renderEqEditor(); updateEqBands(); }
+    eqDrag={b:b,id:ev.pointerId};
+    try{ svg.setPointerCapture(ev.pointerId); }catch(e){}
+    drawEqGraph();
+  });
+  svg.addEventListener('pointermove',ev=>{
+    if(!eqDrag || ev.pointerId!==eqDrag.id) return;
+    ev.preventDefault();
+    const r=svg.getBoundingClientRect();
+    const x=(ev.clientX-r.left)/r.width*EQ_W, y=(ev.clientY-r.top)/r.height*EQ_H;
+    const b=eqDrag.b, band=S.eq[eqOut] && S.eq[eqOut][b]; if(!band) return;
+    band[0]=Math.round(eqXF(x));
+    band[2]=Math.round(eqYG(y)*10)/10;
+    queueEqRedraw(); sendEq(eqOut,b);
+  });
+  const endDrag=ev=>{
+    if(eqDrag && ev.pointerId===eqDrag.id){
+      eqDrag=null;
+      try{ svg.releasePointerCapture(ev.pointerId); }catch(e){}
+    }
+  };
+  svg.addEventListener('pointerup',endDrag);
+  svg.addEventListener('pointercancel',endDrag);
+  eqBuilt=true;
+  updateEqOut(); renderEqBands(); renderEqEditor(); drawEqGraph();
+}
+
+function updateEqOut(){
+  if(!S || !S.eq) return;
+  $$('#eqouts button').forEach(b=>b.classList.toggle('on',+b.dataset.o===eqOut));
+  const sub=$('#eq-sub'), bands=S.eq[eqOut]||[];
+  if(sub) sub.textContent=(EQ_OUTS_UI[eqOut]?EQ_OUTS_UI[eqOut].n:'')+' · '+bands.length+' полос';
+}
+
+function renderEqBands(){
+  const box=$('#eqbands'); if(!box || !S || !S.eq) return;
+  const bands=S.eq[eqOut]||[];
+  if(eqSel[eqOut]>=bands.length) eqSel[eqOut]=Math.max(0,bands.length-1);
+  box.innerHTML='';
+  bands.forEach((e,b)=>{
+    const btn=document.createElement('button');
+    btn.type='button'; btn.dataset.b=b;
+    btn.innerHTML='<b>'+(b+1)+'</b><span></span>';
+    btn.onclick=()=>{
+      if(eqSel[eqOut]!==b){ eqSel[eqOut]=b; renderEqEditor(); updateEqBands(); drawEqGraph(); }
+    };
+    box.appendChild(btn);
+  });
+  updateEqBands();
+}
+
+function updateEqBands(){
+  const bands=(S && S.eq && S.eq[eqOut])||[];
+  $$('#eqbands button').forEach(btn=>{
+    const b=+btn.dataset.b, e=bands[b]; if(!e) return;
+    btn.classList.toggle('on', b===eqSel[eqOut]);
+    btn.classList.toggle('byp', !!+e[4]);
+    const sp=btn.querySelector('span');
+    if(sp) sp.textContent=(+e[4])?'обход':(((+e[2])>0?'+':'')+(+e[2]).toFixed(1));
+  });
+}
+
+function renderEqEditor(){
+  const ed=$('#eqedit'); if(!ed || !S || !S.eq) return;
+  const b=eqSel[eqOut], band=S.eq[eqOut] && S.eq[eqOut][b]; if(!band) return;
+  const type=+band[3], byp=!!+band[4], qmax=eqQMax(type);
+  ed.dataset.k=eqOut+'-'+b;
+  ed.innerHTML=
+    '<div class=row><b>Полоса '+(b+1)+'</b>'
+    +'<span class=eqbyp><span id=eqbyptxt>'+(byp?'обход':'в работе')+'</span>'
+    +'<label class="sw"><input type=checkbox id=eqbyp'+(byp?' checked':'')+'><i></i></label></span></div>'
+    +'<div class="seg eqtype" id=eqtype>'
+    +EQ_TYPES.map((t,i)=>'<button type=button data-t="'+i+'"'+(i===type?' class=on':'')+'>'+t+'</button>').join('')
+    +'</div>'
+    +'<div class=eqrow><div class=row><span class=eqcap>Частота</span>'
+    +'<span class=valbox><input class=num id=eqfv type=text inputmode=decimal autocomplete=off value="'+Math.round(+band[0])+'"><span class=unit>Гц</span></span></div>'
+    +'<input type=range id=eqfr min=0 max=1000 step=1 value="'+eqF2R(band[0]).toFixed(0)+'"></div>'
+    +'<div class=eqrow><div class=row><span class=eqcap id=eqqcap>'+(type===0?'Добротность Q':'Крутизна полки S')+'</span>'
+    +'<span class=valbox><input class=num id=eqqv type=text inputmode=decimal autocomplete=off value="'+(+band[1]).toFixed(2)+'"></span></div>'
+    +'<input type=range id=eqqr min=0 max=1000 step=1 value="'+eqQ2R(band[1],type).toFixed(0)+'"></div>'
+    +'<div class=eqrow><div class=row><span class=eqcap>Усиление</span>'
+    +'<span class=valbox><input class=num id=eqgv type=text inputmode=decimal autocomplete=off value="'+(+band[2]).toFixed(1)+'"><span class=unit>дБ</span></span></div>'
+    +'<input type=range id=eqgr min="'+(-EQ_GMAX)+'" max="'+EQ_GMAX+'" step=0.1 value="'+(+band[2]).toFixed(1)+'"></div>';
+
+  const apply=()=>{ eqSent[eqOut+'-'+b]={t:Date.now()}; queueEqRedraw(); sendEq(eqOut,b); };
+  const numCommit=(inp,get,min,max,dec,set)=>{
+    const commit=()=>{
+      let t=parseFloat(String(inp.value).replace(',','.'));
+      if(!isFinite(t)){ syncEqEditor(); return; }
+      t=Math.max(min,Math.min(max,t));
+      const k=Math.pow(10,dec); t=Math.round(t*k)/k;
+      if(Math.abs(t-get())>1e-9){ set(t); apply(); } else syncEqEditor();
+    };
+    inp.onchange=commit; inp.onblur=commit;
+    inp.onkeydown=ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); inp.blur(); } };
+  };
+
+  const cb=$('#eqbyp');
+  cb.onchange=()=>{ band[4]=cb.checked?1:0; apply(); };
+  $$('#eqtype button').forEach(btn=>{
+    btn.onclick=()=>{
+      const t=+btn.dataset.t; if((+band[3])===t) return;
+      band[3]=t;
+      if(t!==0 && (+band[1])>EQ_QSHELF) band[1]=EQ_QSHELF;
+      renderEqEditor(); apply();
+    };
+  });
+  const fr=$('#eqfr'), fv=$('#eqfv');
+  fr.oninput=()=>{ band[0]=eqR2F(fr.value); apply(); };
+  numCommit(fv,()=>+band[0],EQ_FMIN,EQ_FMAX,0,t=>{ band[0]=t; });
+  const qr=$('#eqqr'), qv=$('#eqqv');
+  qr.oninput=()=>{ band[1]=Math.round(eqR2Q(qr.value,+band[3])*100)/100; apply(); };
+  // Q: верхняя граница зависит от типа полосы (пик 10, полка 1.0)
+  const qcommit=()=>{
+    let t=parseFloat(String(qv.value).replace(',','.'));
+    if(!isFinite(t)){ syncEqEditor(); return; }
+    t=Math.max(EQ_QMIN,Math.min(eqQMax(+band[3]),t)); t=Math.round(t*100)/100;
+    if(Math.abs(t-(+band[1]))>1e-9){ band[1]=t; apply(); } else syncEqEditor();
+  };
+  qv.onchange=qcommit; qv.onblur=qcommit;
+  qv.onkeydown=ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); qv.blur(); } };
+  const gr=$('#eqgr'), gv=$('#eqgv');
+  gr.oninput=()=>{ band[2]=Math.round(+gr.value*10)/10; apply(); };
+  numCommit(gv,()=>+band[2],-EQ_GMAX,EQ_GMAX,1,t=>{ band[2]=t; });
+}
+
+function syncEqEditor(){
+  const ed=$('#eqedit'); if(!ed || !S || !S.eq) return;
+  const b=eqSel[eqOut], band=S.eq[eqOut] && S.eq[eqOut][b]; if(!band) return;
+  if(ed.dataset.k!==eqOut+'-'+b){ renderEqEditor(); return; }
+  const type=+band[3], byp=!!+band[4];
+  const cb=$('#eqbyp');
+  if(cb){ cb.checked=byp; }
+  const bt=$('#eqbyptxt'); if(bt) bt.textContent=byp?'обход':'в работе';
+  $$('#eqtype button').forEach(btn=>btn.classList.toggle('on',+btn.dataset.t===type));
+  const qcap=$('#eqqcap'); if(qcap) qcap.textContent=(type===0?'Добротность Q':'Крутизна полки S');
+  const fv=$('#eqfv'), fr=$('#eqfr');
+  if(fv && fv!==document.activeElement) fv.value=Math.round(+band[0]);
+  if(fr) fr.value=Math.round(eqF2R(band[0]));
+  const qv=$('#eqqv'), qr=$('#eqqr');
+  if(qv && qv!==document.activeElement) qv.value=(+band[1]).toFixed(2);
+  if(qr) qr.value=Math.round(eqQ2R(band[1],type));
+  const gv=$('#eqgv'), gr=$('#eqgr');
+  if(gv && gv!==document.activeElement) gv.value=(+band[2]).toFixed(1);
+  if(gr) gr.value=(+band[2]).toFixed(1);
+}
+
+function syncEq(){
+  if(!S || !S.eq || !eqBuilt) return;
+  const bands=S.eq[eqOut]||[];
+  if(eqSel[eqOut]>=bands.length) eqSel[eqOut]=Math.max(0,bands.length-1);
+  updateEqOut();
+  if($('#eqbands').children.length!==bands.length) renderEqBands(); else updateEqBands();
+  syncEqEditor();
+  drawEqGraph();
+}
+
+function clearEqPending(){
+  for(const k in eqTimers){ clearTimeout(eqTimers[k]); delete eqTimers[k]; }
+  for(const k in eqQueued) delete eqQueued[k];
+  for(const k in eqSent) delete eqSent[k];
+}
+
+function mergeEq(neq){
+  if(!neq) return;
+  if(!S.eq){ S.eq=neq.map(out=>out.map(b=>b.slice())); return; }
+  const now=Date.now();
+  for(let o=0;o<neq.length;o++){
+    if(!S.eq[o]) S.eq[o]=[];
+    for(let b=0;b<neq[o].length;b++){
+      const key=o+'-'+b, pend=eqSent[key], srv=neq[o][b], cur=S.eq[o][b];
+      if(pend && now-pend.t<900 && cur &&
+         (Math.abs(cur[0]-srv[0])>0.5 || Math.abs(cur[1]-srv[1])>0.005 ||
+          Math.abs(cur[2]-srv[2])>0.05 || (+cur[3])!==(+srv[3]) || (+cur[4])!==(+srv[4]))) continue;
+      S.eq[o][b]=srv.slice();
+    }
+  }
+}
+
+function sendEq(o,b){
+  const key=o+'-'+b;
+  eqSent[key]={t:Date.now()};
+  clearTimeout(eqTimers[key]);
+  eqTimers[key]=setTimeout(()=>{ delete eqTimers[key]; pushEq(o,b); },70);
+}
+async function pushEq(o,b){
+  const key=o+'-'+b;
+  if(eqInflight[key]){ eqQueued[key]=1; return; }
+  if(!ble.rx) return;
+  const band=S.eq && S.eq[o] && S.eq[o][b]; if(!band) return;
+  const cmd='eq '+o+' '+b+' '+Math.round(+band[0])+' '+(+band[1]).toFixed(2)+' '+
+    (+band[2]).toFixed(1)+' '+Math.round(+band[3])+' '+(+band[4]?1:0);
+  eqInflight[key]=1;
+  eqSent[key]={t:Date.now()};
+  try{ logCmd('→ '+cmd); await bleWrite(cmd); }catch(e){}
+  eqInflight[key]=0;
+  if(eqQueued[key]){ delete eqQueued[key]; pushEq(o,b); }
+}
+
+async function eqLoadPreset(i,name){
+  if(!bleOn()){ toast('сначала подключись'); return; }
+  clearEqPending();
+  try{
+    const r=await ask('eq preset '+(i+1));
+    if(r && r.ok===false){ toast('не вышло'); return; }
+    if(r && r.eq) clearEqPending();
+    applyState(r);
+    toast('EQ: '+name);
+  }catch(e){ toast('ошибка: '+e.message); }
+}
+
 function buildSlots(){
   const sl=$('#slots'); sl.innerHTML='';
   if(!S.params.length) return;
@@ -1061,6 +1468,8 @@ function applyState(o){
 
   if(!S || !S.params){
     S=o;
+    if(o.eq) S.eq=o.eq.map(out=>out.map(b=>b.slice()));
+    if(o.eqp) S.eqp=o.eqp.slice();
     buildParams(); buildSlots();
   }else{
     S.ver=o.ver||S.ver; S.adau=o.adau;
@@ -1068,8 +1477,11 @@ function applyState(o){
     if(o.names) S.names=o.names;
     if(o.led) S.led=o.led;
     o.params.forEach((q,i)=>{ if(S.params[i]) S.params[i].v=q.v; });
+    if(o.eq) mergeEq(o.eq);
+    if(o.eqp) S.eqp=o.eqp.slice();
   }
   syncParams(); syncSlots(); status(); syncLed();
+  if(S.eq){ if(!eqBuilt) buildEq(); else syncEq(); }
   // Если led ещё не пришёл — показываем дефолтный VU, а не пустую страницу.
   applyModeUI((S&&S.led&&S.led.mode!=null)?S.led.mode:0);
 }
@@ -1086,6 +1498,7 @@ async function preset(s,a){
   try{
     const r=await ask('preset '+(s+1)+' '+a);
     if(r && r.ok===false){ toast('слот пуст'); return; }
+    if(r && r.eq) clearEqPending();
     applyState(r);
     toast(a==='save'?'сохранено':'загружено');
   }catch(e){ toast('ошибка: '+e.message); }
@@ -1189,7 +1602,7 @@ async function bleCmd(c){
   if(c==='defaults' && !confirm('Сбросить все регуляторы к заводским?')) return;
   try{
     const r=await ask(c);
-    if(r && r.params) applyState(r);
+    if(r && r.params){ if(r.eq && c==='defaults') clearEqPending(); applyState(r); }
     toast(c==='defaults'?'сброшено':'готово');
   }catch(e){ toast('ошибка: '+e.message); }
 }
