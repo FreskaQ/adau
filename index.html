@@ -255,9 +255,22 @@ a{color:#5fb3ff;text-decoration:none}
   .bcell .bar i.lo{background:#e5a13a}
   /* ======================= эквалайзер ======================= */
   #eq .body{padding:11px 12px 9px}
-  .eqpres{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+  .eqpsec{margin:0 0 10px}
+  .eqpres{display:flex;flex-wrap:wrap;gap:6px;margin:0}
   .eqpres button{margin:0;min-height:34px;padding:7px 11px;font-size:12.5px;font-weight:600;
     background:#1d2839;color:#c7d5ea;border:1px solid #2b3a52;border-radius:9px}
+  .eqpres button.user{border-color:#3d5a85;background:#1a2c48;color:#cfe0fa}
+  .eqpres button.user.on{background:linear-gradient(180deg,#5a97ff,#3d78e6);color:#fff;border-color:#6aa2ff}
+  .eqpres button.add{background:transparent;border:1px dashed #40536f;color:#8fb4ea}
+  .eqpedit{margin:8px 0 0;background:#111823;border:1px solid #1e2836;border-radius:12px;padding:9px 10px}
+  .eqpedit input{width:100%;margin:0;padding:9px 10px;font-size:14px}
+  .eqpedit .eqpacts{display:flex;gap:6px;margin:7px 0 0}
+  .eqpedit .eqpacts button{flex:1;margin:0;min-height:34px;padding:6px 8px;font-size:12.5px;
+    font-weight:600;border-radius:9px}
+  .eqpedit .eqpacts button.prim{background:linear-gradient(180deg,#5a97ff,#3d78e6);color:#fff;border:1px solid #6aa2ff}
+  .eqpedit .eqpacts button.del{background:#2a1c22;color:#ff9a95;border:1px solid #55313a}
+  .eqpedit .eqpacts button.ghost{background:#1d2839;color:#c7d5ea;border:1px solid #2b3a52}
+  .eqpedit .eqpnote{margin:7px 0 0;font-size:11px;color:#72839a;line-height:1.35}
   .eqouts{display:flex;gap:6px;margin:0 0 8px}
   .eqouts button{flex:1;margin:0;min-height:38px;padding:7px 8px;font-size:13px;
     background:#1d2839;color:#c7d5ea;border:1px solid #2b3a52;border-radius:10px}
@@ -307,19 +320,21 @@ a{color:#5fb3ff;text-decoration:none}
 
 <nav id=nav>
  <button class=tab data-t=main id=tab-main hidden><span class=ico><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2.2"/><circle cx="15" cy="12" r="2.2"/><circle cx="8" cy="18" r="2.2"/></svg></span>Пульт</button>
+ <button class=tab data-t=eq id=tab-eq hidden><span class=ico><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2.2"/><circle cx="8" cy="16" r="2.2"/></svg></span>Эквалайзер</button>
  <button class=tab data-t=light id=tab-light hidden><span class=ico><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.6 1 1.4 1 2.5h6c0-1.1.3-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg></span>Свет</button>
  <button class=tab data-t=batt id=tab-batt hidden><span class=ico><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="7" width="16" height="10" rx="2.2"/><path d="M21 10v4"/><path d="M6 10v4"/></svg></span>Батарея</button>
 </nav>
 
 <section id=main class=page>
   <div id=params></div>
-  <div id=eq hidden></div>
   <div class=card>
     <div class=row><b>Пресеты</b><span class=muted id=s-preset></span></div>
     <div id=slots></div>
     <p class=hint>Слот сохраняет и регуляторы, и эквалайзер.</p>
   </div>
 </section>
+
+<section id=eq class=page></section>
 
 <section id=conn class="page on">
   <div class="card connbar" id=c-bar>
@@ -659,6 +674,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let S=null, timers={}, sent={}, bbOpen={};
 const inflight={}, queued={};
 let eqOut=0, eqSel=[0,0], eqBuilt=false, eqDrag=null, eqRaf=0;
+let eqPsel=-1, eqPnew=false, eqPkey='';
 const eqTimers={}, eqSent={}, eqInflight={}, eqQueued={};
 const fmt=(v,u)=>(+v).toFixed(1)+(u?' '+u:'');
 const fmtN=v=>(+v).toFixed(1);
@@ -1084,20 +1100,13 @@ function buildEq(){
   box.innerHTML='<details class="card eqcard" id="eqcard" open>'
     +'<summary><b>Эквалайзер</b><span class=muted id=eq-sub></span></summary>'
     +'<div class="body">'
-    +'<div class=eqpres id=eqpresets></div>'
+    +'<div class=eqpsec><div class=eqpres id=eqpresets></div><div class=eqpedit id=eqpedit hidden></div></div>'
     +'<div class=eqouts id=eqouts></div>'
     +'<div class=eqgwrap><svg id=eqgraph viewBox="0 0 '+EQ_W+' '+EQ_H+'" preserveAspectRatio="xMidYMid meet" aria-label="АЧХ эквалайзера"></svg></div>'
     +'<div class=eqbands id=eqbands></div>'
     +'<div class=eqedit id=eqedit></div>'
     +'<p class=hint>Тяни точки на графике: влево-вправо — частота, вверх-вниз — усиление. Точный Q, тип полосы и обход — ниже.</p>'
     +'</div></details>';
-  const pr=$('#eqpresets');
-  (S.eqp||[]).forEach((name,i)=>{
-    const b=document.createElement('button');
-    b.type='button'; b.textContent=name;
-    b.onclick=()=>eqLoadPreset(i,name);
-    pr.appendChild(b);
-  });
   EQ_OUTS_UI.forEach((d,i)=>{
     const b=document.createElement('button');
     b.type='button'; b.textContent=d.n; b.dataset.o=i;
@@ -1139,6 +1148,7 @@ function buildEq(){
   svg.addEventListener('pointerup',endDrag);
   svg.addEventListener('pointercancel',endDrag);
   eqBuilt=true;
+  renderEqPresets();
   updateEqOut(); renderEqBands(); renderEqEditor(); drawEqGraph();
 }
 
@@ -1266,6 +1276,7 @@ function syncEq(){
   if(!S || !S.eq || !eqBuilt) return;
   const bands=S.eq[eqOut]||[];
   if(eqSel[eqOut]>=bands.length) eqSel[eqOut]=Math.max(0,bands.length-1);
+  renderEqPresets();
   updateEqOut();
   if($('#eqbands').children.length!==bands.length) renderEqBands(); else updateEqBands();
   syncEqEditor();
@@ -1321,8 +1332,123 @@ async function eqLoadPreset(i,name){
     const r=await ask('eq preset '+(i+1));
     if(r && r.ok===false){ toast('не вышло'); return; }
     if(r && r.eq) clearEqPending();
+    eqPsel=-1; eqPnew=false; eqPkey='';
     applyState(r);
     toast('EQ: '+name);
+  }catch(e){ toast('ошибка: '+e.message); }
+}
+
+// ---- свои пресеты EQ: чипсы встроенных + пользовательских, сохранение/переименование/удаление
+function eqErrText(why){
+  return ({full:'все слоты заняты (до 6)',empty:'пресет пуст',name:'введи название',
+           preset:'нет такого пресета'})[why]||'не вышло';
+}
+function eqChip(name,cls,title,fn){
+  const b=document.createElement('button');
+  b.type='button'; b.className='eqpchip'+(cls?' '+cls:'');
+  b.textContent=name; if(title) b.title=title;
+  b.onclick=fn;
+  return b;
+}
+function renderEqPresets(){
+  const pr=$('#eqpresets'); if(!pr || !S) return;
+  pr.innerHTML='';
+  (S.eqp||[]).forEach((name,i)=>
+    pr.appendChild(eqChip(name,'','',()=>eqLoadPreset(i,name))));
+  const eu=S.equ||[];
+  for(let i=0;i<eu.length;i++){
+    const u=eu[i]; if(!u) continue;
+    const nm=u.n||('Пресет '+(i+1));
+    pr.appendChild(eqChip(nm,'user'+(eqPsel===i&&!eqPnew?' on':''),
+      'свой пресет — нажми, чтобы загрузить и изменить',()=>eqUserLoad(i,nm)));
+  }
+  pr.appendChild(eqChip('+ Свой пресет','add','сохранить текущую кривую как свой пресет',()=>eqUserAddOpen()));
+  syncEqEditBar();
+}
+function eqUserAddOpen(){
+  eqPnew=true; eqPsel=-1; eqPkey='';
+  renderEqPresets();
+}
+function eqUserClose(){
+  eqPnew=false; eqPsel=-1; eqPkey='';
+  renderEqPresets();
+}
+function syncEqEditBar(){
+  const box=$('#eqpedit'); if(!box) return;
+  let u=null, key='';
+  if(eqPnew) key='new';
+  else if(eqPsel>=0 && S.equ && S.equ[eqPsel]){ u=S.equ[eqPsel]; key='u'+eqPsel; }
+  if(!key){ box.hidden=true; box.innerHTML=''; eqPkey=''; return; }
+  if(key===eqPkey){
+    const inp=$('#eqpn');
+    if(inp && inp!==document.activeElement && u) inp.value=u.n||'';
+    return;
+  }
+  eqPkey=key;
+  box.hidden=false;
+  box.innerHTML=
+    '<div class=eqprow><input id=eqpn type=text maxlength=20 autocomplete=off placeholder="Название пресета" value="'+esc(u?(u.n||''):'')+'"></div>'
+    +(eqPnew
+      ? '<div class=eqpacts><button type=button class=prim id=eqp-save>Сохранить как свой</button><button type=button class=ghost id=eqp-cancel>Отмена</button></div>'
+        +'<p class=eqpnote>Текущая кривая обоих выходов сохранится в новый пресет.</p>'
+      : '<div class=eqpacts><button type=button class=prim id=eqp-save>Сохранить</button><button type=button class=del id=eqp-del>Удалить</button><button type=button class=ghost id=eqp-cancel>Отмена</button></div>'
+        +'<p class=eqpnote>Пресет загружен в эквалайзер. Поправь кривую и нажми «Сохранить» — имя и текущая кривая запишутся в этот пресет.</p>');
+  const inp=$('#eqpn');
+  if(eqPnew && inp) setTimeout(()=>{ try{ inp.focus(); }catch(e){} },30);
+  if(inp) inp.onkeydown=ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); const b=$('#eqp-save'); if(b) b.click(); } };
+  const sv=$('#eqp-save'); if(sv) sv.onclick=()=>eqUserSave();
+  const cn=$('#eqp-cancel'); if(cn) cn.onclick=()=>eqUserClose();
+  const dl=$('#eqp-del'); if(dl) dl.onclick=()=>eqUserDel();
+}
+async function eqUserLoad(i,nm){
+  if(!bleOn()){ toast('сначала подключись'); return; }
+  const u=S.equ && S.equ[i]; if(!u) return;
+  clearEqPending();
+  try{
+    const r=await ask('eq upreset '+(i+1)+' load');
+    if(r && r.ok===false){ toast(eqErrText(r.why)); return; }
+    if(r && r.eq) clearEqPending();
+    eqPsel=i; eqPnew=false; eqPkey='';
+    applyState(r);
+    toast('EQ: '+nm);
+  }catch(e){ toast('ошибка: '+e.message); }
+}
+async function eqUserSave(){
+  const inp=$('#eqpn'); const nm=inp?inp.value.trim():'';
+  if(!nm){ toast('введи название'); if(inp) inp.focus(); return; }
+  if(!bleOn()){ toast('сначала подключись'); return; }
+  let free=-1, cmd='';
+  if(eqPnew){
+    const eu=S.equ||[];
+    if(eu.length>0 && eu.every(u=>u)){ toast(eqErrText('full')); return; }
+    free=eu.findIndex(u=>!u);
+    if(free<0) free=eu.length;
+    cmd='eq upreset add '+nm;
+  }else{
+    if(eqPsel<0) return;
+    cmd='eq upreset '+(eqPsel+1)+' save '+nm;
+  }
+  try{
+    const r=await ask(cmd);
+    if(r && r.ok===false){ toast(eqErrText(r.why)); return; }
+    if(r && r.eq) clearEqPending();
+    if(eqPnew && free>=0) eqPsel=free;
+    eqPnew=false; eqPkey='';
+    applyState(r);
+    toast('пресет сохранён');
+  }catch(e){ toast('ошибка: '+e.message); }
+}
+async function eqUserDel(){
+  if(eqPsel<0) return;
+  const u=S.equ && S.equ[eqPsel]; if(!u) return;
+  if(!bleOn()){ toast('сначала подключись'); return; }
+  if(!confirm('Удалить пресет «'+(u.n||'без названия')+'»?')) return;
+  try{
+    const r=await ask('eq upreset '+(eqPsel+1)+' delete');
+    if(r && r.ok===false){ toast(eqErrText(r.why)); return; }
+    eqPsel=-1; eqPnew=false; eqPkey='';
+    applyState(r);
+    toast('пресет удалён');
   }catch(e){ toast('ошибка: '+e.message); }
 }
 
@@ -1389,12 +1515,13 @@ function status(){
   // ползунки показывали бы пустоту. BLE и «Диаг» теперь в шапке, поэтому
   // нижнее меню при обрыве просто прячется.
   const tm=$('#tab-main');  if(tm) tm.hidden=!on;
+  const te=$('#tab-eq');    if(te) te.hidden=!on;
   const tl=$('#tab-light'); if(tl) tl.hidden=!on;
   const tb=$('#tab-batt');  if(tb) tb.hidden=!on;
   const nv=$('#nav');       if(nv) nv.hidden=!on;
   if(!on){
     const cur=$$('.page').find(x=>x.classList.contains('on'));
-    if(cur && (cur.id==='main' || cur.id==='light' || cur.id==='batt'))
+    if(cur && (cur.id==='main' || cur.id==='eq' || cur.id==='light' || cur.id==='batt'))
       showTab('conn');
   }
   const da0=$('#dot-adau');
@@ -1465,11 +1592,13 @@ function syncParams(){
 function applyState(o){
   if(!o || !o.params){ return; }
   const el=$('#ver'); if(o.ver && el) el.textContent='v'+o.ver;
+  const eqUsers=a=>(a||[]).map(u=>u?{n:u.n||'',e:(u.e||[]).map(out=>(out||[]).map(b=>b.slice()))}:null);
 
   if(!S || !S.params){
     S=o;
     if(o.eq) S.eq=o.eq.map(out=>out.map(b=>b.slice()));
     if(o.eqp) S.eqp=o.eqp.slice();
+    S.equ=eqUsers(o.equ);
     buildParams(); buildSlots();
   }else{
     S.ver=o.ver||S.ver; S.adau=o.adau;
@@ -1479,6 +1608,7 @@ function applyState(o){
     o.params.forEach((q,i)=>{ if(S.params[i]) S.params[i].v=q.v; });
     if(o.eq) mergeEq(o.eq);
     if(o.eqp) S.eqp=o.eqp.slice();
+    if(o.equ) S.equ=eqUsers(o.equ);
   }
   syncParams(); syncSlots(); status(); syncLed();
   if(S.eq){ if(!eqBuilt) buildEq(); else syncEq(); }
