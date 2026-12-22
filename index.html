@@ -431,8 +431,8 @@ a{color:#5fb3ff;text-decoration:none}
   <p class=hint>Справа в шапке: кнопка Bluetooth — красная без связи, зелёная
   с ней; нажми на неё, чтобы открыть эту страницу. Кружок правее — отвечает ли
   ADAU1701.</p>
-  <p class=hint>Плата <b>ADAU-DSP</b> рядом (до ~10 м). Chrome спросит
-  разрешение на Bluetooth — выбери устройство <b>ADAU-DSP</b>. Если списка
+  <p class=hint>Плата <b>VRN DSP</b> рядом (до ~10 м). Chrome спросит
+  разрешение на Bluetooth — выбери устройство <b>VRN DSP</b>. Если списка
   нет, включи геолокацию: Android без неё не сканирует BLE.</p>
   <div id=c-more hidden>
   <div class=card>
@@ -1943,7 +1943,7 @@ function status(){
   }
 
   const name=$('#c-name'), st=$('#c-state'), btn=$('#c-btn'), bar=$('#c-bar');
-  if(name) name.textContent=on?((ble.dev&&ble.dev.name)||'ADAU-DSP'):'Плата не подключена';
+  if(name) name.textContent=on?((ble.dev&&ble.dev.name)||'VRN DSP'):'Плата не подключена';
   if(st){
     st.textContent=on?'подключено по BLE'
       :'Включи Bluetooth и подключись — пульт запомнит её.';
