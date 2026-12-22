@@ -31,7 +31,7 @@ nav{position:sticky;top:46px;z-index:19;display:flex;gap:3px;margin:0 14px 8px;p
 .tab[hidden]{display:none!important}
 section.page{padding:0 14px}
 .page{display:none}.page.on{display:block}
-.card{background:var(--card);border-radius:15px;padding:13px;margin:9px 0}
+.card{background:var(--card);border-radius:15px;padding:13px;margin:9px 0;position:relative}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 0}
 .muted{color:var(--mut);font-size:13px;line-height:1.45}
 .ok{color:#54d977}.bad{color:#ff7b72}
@@ -113,6 +113,17 @@ input.pname.on{border-color:#3f6fbe;color:#dbe8ff}
 #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--acc);color:#fff;
  padding:11px 18px;border-radius:24px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+ padding:20px;background:rgba(4,8,14,.62);backdrop-filter:blur(2px)}
+.modal[hidden]{display:none}
+.mbox{width:min(340px,100%);background:#141d2b;border:1px solid #26344a;border-radius:16px;
+ padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.mtxt{font-size:15px;line-height:1.4;white-space:pre-line;margin:0 0 14px;text-align:center}
+.macts{display:flex;gap:8px}
+.macts button{flex:1;margin:0;min-height:40px;padding:8px 10px;font-size:14px;border-radius:10px}
+.macts button.del{background:#2a1c22;color:#ff9a95;border:1px solid #55313a}
+.macts button.prim{background:linear-gradient(180deg,#5a97ff,#3d78e6);color:#fff;border:1px solid #6aa2ff}
+.macts button.ghost{background:#1d2839;color:#c7d5ea;border:1px solid #2b3a52}
 .cmdlog{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#8ea0b8;
  white-space:pre-wrap;word-break:break-all;background:#0e1219;border:1px solid #222b3a;
  border-radius:10px;padding:9px;margin:8px 0;max-height:220px;overflow:auto}
@@ -200,20 +211,22 @@ a{color:#5fb3ff;text-decoration:none}
   .lset .row span{font-size:13px}
   .lset .row span.muted{display:inline-flex;align-items:center;gap:6px;min-width:0}
   /* кружок «!» с подсказкой: комментарии у ползунков больше не занимают место */
-  .tip{display:inline-flex;align-items:center;justify-content:center;position:static;
+  .tip{display:inline-flex;align-items:center;justify-content:center;position:static;margin-left:6px;
     width:17px;height:17px;border-radius:50%;border:1px solid #3d4b62;color:#8ea1bb;
     font-size:11px;font-weight:700;line-height:1;cursor:pointer;flex:0 0 auto;
     -webkit-user-select:none;user-select:none}
+  .lset .row span.muted .tip,.eqsum>.tip,summary>.tip{margin-left:0}
   .tip:hover,.tip:focus-visible,.tip.on{border-color:#5a97ff;color:#dce8ff;background:#1d2a3f}
-  .tip .bub{display:none;position:absolute;left:0;right:0;top:30px;z-index:30;
+  .tip .bub{display:none;position:absolute;left:0;right:0;top:30px;z-index:30;margin:0;
     padding:10px 12px;border-radius:11px;background:#0c1420;border:1px solid #2b3a52;
     color:#b9c8de;font-size:12px;font-weight:400;line-height:1.45;text-align:left;
     box-shadow:0 10px 28px #000a}
   .tip.on .bub{display:block}
+  .tip .bub[hidden]{display:none!important}
   .ledfreq{display:flex;gap:3px;height:12px;margin:-1px 0 7px}
   .ledfreq span{flex:1;min-width:0;text-align:center;font-size:8.5px;line-height:1;
     color:#6e7f96;white-space:nowrap}
-  details.card{padding:0;overflow:hidden}
+  details.card{padding:0}
   details.card>summary{list-style:none;display:flex;align-items:center;gap:8px;
     padding:13px;min-height:48px;cursor:pointer;font-weight:600;font-size:15px}
   details.card>summary::-webkit-details-marker{display:none}
@@ -324,6 +337,7 @@ a{color:#5fb3ff;text-decoration:none}
   body.eq-land{overflow:hidden}
   body.eq-land header,body.eq-land nav{display:none!important}
   body.eq-land #toast{bottom:8px}
+  body.eq-land .tip .bub{right:auto;width:min(320px,70vw)}
   body.eq-land #eq{position:fixed;inset:0;z-index:60;max-width:none;margin:0;padding:0;
     background:#0b0f16;display:block!important}
   body.eq-land #eq .eqcard{position:absolute;inset:0;margin:0;border:0;border-radius:0;
@@ -397,9 +411,8 @@ a{color:#5fb3ff;text-decoration:none}
 <section id=main class=page>
   <div id=params></div>
   <div class=card>
-    <div class=row><b>Пресеты</b><span class=muted id=s-preset></span></div>
+    <div class=row><span><b>Пресеты</b><span class=tip role=button tabindex=0 aria-label="Подсказка">!<span class=bub>Слот сохраняет и регуляторы, и эквалайзер. Второй тап по активному пресету — переименовать, перезаписать или удалить.</span></span></span><span class=muted id=s-preset></span></div>
     <div id=slots></div>
-    <p class=hint>Слот сохраняет и регуляторы, и эквалайзер.</p>
   </div>
 </section>
 
@@ -736,6 +749,8 @@ a{color:#5fb3ff;text-decoration:none}
   </div>
 </section>
 
+<div id=modal class=modal hidden><div class=mbox><div id=mtxt class=mtxt></div>
+ <div class=macts><button type=button id=m-ok class=del>Удалить</button><button type=button id=m-cancel class=ghost>Отмена</button></div></div></div>
 <div id=toast></div>
 
 <script>
@@ -745,6 +760,7 @@ const inflight={}, queued={};
 let eqOut=0, eqSel=[0,0], eqBuilt=false, eqDrag=null, eqRaf=0;
 let eqActK='', eqAct=-1, eqPopen=false, eqPnew=false, eqPkey='';
 let eqLandOff=false, eqBedOpen=false;
+let pOpen=false, pNew=false, pKey='';
 const eqTimers={}, eqSent={}, eqInflight={}, eqQueued={};
 const fmt=(v,u)=>(+v).toFixed(1)+(u?' '+u:'');
 const fmtN=v=>(+v).toFixed(1);
@@ -852,6 +868,33 @@ async function api(u){
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');
   clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1700);}
+
+// Своё модальное подтверждение вместо системного confirm(): одинаково
+// выглядит на телефоне и в полноэкранном EQ, не блокирует BLE-цикл.
+let mDone=null, mKey=null;
+function uiConfirm(msg, okText, danger){
+  return new Promise(res=>{
+    const box=$('#modal'), t=$('#mtxt'), b=$('#m-ok'), c=$('#m-cancel');
+    if(!box){ res(window.confirm(msg)); return; }
+    if(mDone){ res(false); return; }
+    t.textContent=msg;
+    b.textContent=okText||'Удалить';
+    b.className=danger===false?'prim':'del';
+    const done=v=>{
+      if(mDone!==done) return;
+      mDone=null; box.hidden=true;
+      if(mKey){ document.removeEventListener('keydown',mKey); mKey=null; }
+      res(v);
+    };
+    mDone=done;
+    mKey=ev=>{ if(ev.key==='Escape'){ ev.preventDefault(); done(false); } };
+    document.addEventListener('keydown',mKey);
+    b.onclick=()=>done(true); c.onclick=()=>done(false);
+    box.onclick=ev=>{ if(ev.target===box) done(false); };
+    box.hidden=false;
+    setTimeout(()=>{ try{ c.focus(); }catch(e){} },30);
+  });
+}
 
 function showTab(id){
   $$('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===id));
@@ -1170,7 +1213,7 @@ function buildEq(){
   const box=$('#eq'); if(!box) return;
   box.hidden=false;
   box.innerHTML='<div class="card eqcard" id="eqcard">'
-    +'<div class=eqsum><b>Эквалайзер</b><span class=muted id=eq-sub></span>'
+    +'<div class=eqsum><b>Эквалайзер</b><span class=tip role=button tabindex=0 aria-label="Подсказка">!<span class=bub>Тяни точки на графике: влево-вправо — частота, вверх-вниз — усиление. Точный Q, тип полосы и обход — ниже.</span></span><span class=muted id=eq-sub></span>'
     +'<button type=button class=eqfsbtn id=eq-fs title="На весь экран (поверни телефон горизонтально)">'
     +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'
     +'<span id=eq-fs-t>Во весь экран</span></button></div>'
@@ -1180,7 +1223,6 @@ function buildEq(){
     +'<div class=eqgwrap><svg id=eqgraph viewBox="0 0 '+EQ_W+' '+EQ_H+'" preserveAspectRatio="xMidYMid meet" aria-label="АЧХ эквалайзера"></svg></div>'
     +'<div class=eqbands id=eqbands></div>'
     +'<div class=eqedit id=eqedit></div>'
-    +'<p class=hint>Тяни точки на графике: влево-вправо — частота, вверх-вниз — усиление. Точный Q, тип полосы и обход — ниже.</p>'
     +'</div></div>';
   EQ_OUTS_UI.forEach((d,i)=>{
     const b=document.createElement('button');
@@ -1538,7 +1580,7 @@ async function eqLoadPreset(i,name){
 // ---- пресеты EQ: встроенные + свои; первый тап загружает, второй тап по
 // активному открывает панель редактирования (сохранить/сбросить/удалить).
 function eqErrText(why){
-  return ({full:'все слоты заняты (до 6)',empty:'пресет пуст',name:'введи название',
+  return ({full:'все слоты заняты (до '+((S&&S.equ&&S.equ.length)||10)+')',empty:'пресет пуст',name:'введи название',
            preset:'нет такого пресета'})[why]||'не вышло';
 }
 function eqChip(name,cls,title,fn){
@@ -1558,8 +1600,22 @@ function eqPresetTap(k,i,name){
   }
   if(k==='b') eqLoadPreset(i,name); else eqUserLoad(i,name);
 }
+// Активный пресет EQ приходит из платы (state.eqa: [kind,idx]), поэтому
+// подсветка выбранного пресета видна сразу при входе в приложение и после
+// переподключения/перезагрузки платы.
+function eqSyncActive(o){
+  if(!o || !o.eqa || !o.eqa.length) return;
+  const k=+o.eqa[0]||0, i=+o.eqa[1];
+  const nk=k===1?'b':(k===2?'u':'');
+  const ni=nk?i:-1;
+  if(nk===eqActK && ni===eqAct) return;
+  eqActK=nk; eqAct=ni;
+  eqPnew=false; eqPopen=false; eqPkey='';
+  if(!nk) eqBedOpen=false;
+}
 function renderEqPresets(){
   const pr=$('#eqpresets'); if(!pr || !S) return;
+  const oldScroll=pr.scrollLeft;
   pr.innerHTML='';
   const hint='нажми, чтобы загрузить; по активному — ещё раз, чтобы изменить';
   (S.eqp||[]).forEach((name,i)=>
@@ -1573,6 +1629,14 @@ function renderEqPresets(){
       ()=>eqPresetTap('u',i,nm)));
   }
   pr.appendChild(eqChip('+ Свой пресет','add','сохранить текущую кривую как свой пресет',()=>eqUserAddOpen()));
+  // в горизонтальном полноэкранном режиме чипсы скроллятся в строку —
+  // держим активный пресет на виду
+  const on=pr.querySelector('button.on');
+  if(on && pr.scrollWidth>pr.clientWidth+1){
+    let l=oldScroll; const left=on.offsetLeft, right=left+on.offsetWidth;
+    if(left<l) l=left-6; else if(right>l+pr.clientWidth) l=right-pr.clientWidth+6;
+    pr.scrollLeft=Math.max(0,l);
+  }
   syncEqEditBar();
 }
 function eqUserAddOpen(){
@@ -1670,7 +1734,7 @@ async function eqBuiltinReset(){
   if(eqActK!=='b' || eqAct<0) return;
   if(!bleOn()){ toast('сначала подключись'); return; }
   const nm=(S.eqp&&S.eqp[eqAct])||'пресет';
-  if(!confirm('Сбросить «'+nm+'» к заводским имени и кривой?')) return;
+  if(!await uiConfirm('Сбросить «'+nm+'» к заводским имени и кривой?','Сбросить',false)) return;
   clearEqPending();
   try{
     const r=await ask('eq preset '+(eqAct+1)+' reset');
@@ -1685,7 +1749,7 @@ async function eqUserDel(){
   if(eqActK!=='u' || eqAct<0) return;
   const u=S.equ && S.equ[eqAct]; if(!u) return;
   if(!bleOn()){ toast('сначала подключись'); return; }
-  if(!confirm('Удалить пресет «'+(u.n||'без названия')+'»?')) return;
+  if(!await uiConfirm('Удалить пресет «'+(u.n||'без названия')+'»?')) return;
   try{
     const r=await ask('eq upreset '+(eqAct+1)+' delete');
     if(r && r.ok===false){ toast(eqErrText(r.why)); return; }
@@ -1695,50 +1759,118 @@ async function eqUserDel(){
   }catch(e){ toast('ошибка: '+e.message); }
 }
 
+// ---- пресеты на вкладке «Пульт» (слоты, по умолчанию 5): тот же принцип, что в
+// эквалайзере — чипсы, первый тап загружает, второй тап по активному
+// открывает панель с именем и «Сохранить/Удалить/Отмена», «+ Свой пресет»
+// сохраняет текущие настройки в свободный слот.
+function pCount(){ return (S && S.slots) || 3; }
+function pSavedMask(){ return (S && S.saved)|0; }
+function pSlotOn(s){ return !!S && S.preset===s && !!(pSavedMask()&(1<<s)); }
+function pSlotName(s){ const n=((S&&S.names&&S.names[s])||'').trim(); return n||('Пресет '+(s+1)); }
+function pClose(){ pNew=false; pOpen=false; pKey=''; renderSlots(); }
+function pAddOpen(){
+  if(!S) return;
+  const mask=pSavedMask(), n=pCount();
+  if(mask===((1<<n)-1)){ toast('все слоты заняты (до '+n+') — удали ненужный'); return; }
+  pNew=true; pOpen=true; pKey=''; renderSlots();
+}
+function pSlotTap(s){
+  if(!pSlotOn(s)){ preset(s,'load'); return; }
+  if(pOpen && !pNew && pKey==='s'+s){ pOpen=false; pKey=''; renderSlots(); }
+  else { pOpen=true; pNew=false; pKey=''; renderSlots(); }
+}
+function renderSlots(){
+  const box=$('#pslots'); if(!box || !S) return;
+  box.innerHTML='';
+  const mask=pSavedMask();
+  const hint='нажми, чтобы загрузить; по активному — ещё раз, чтобы изменить';
+  for(let s=0;s<pCount();s++){
+    if(!((mask>>s)&1)) continue;
+    box.appendChild(eqChip(pSlotName(s),(pSlotOn(s)?'on':''),hint,()=>pSlotTap(s)));
+  }
+  box.appendChild(eqChip('+ Свой пресет','add','сохранить текущие настройки как свой пресет',()=>pAddOpen()));
+  renderSlotEdit();
+}
+function renderSlotEdit(){
+  const box=$('#psedit'); if(!box) return;
+  let key='', kind='', nm='', slot=-1;
+  if(pNew){ key='new'; kind='new'; }
+  else if(pOpen && S && S.preset>=0 && S.preset<pCount() && ((S.saved>>S.preset)&1)){
+    slot=S.preset; key='s'+slot; kind='s'; nm=(S.names&&S.names[slot])||'';
+  }
+  if(!key){ if(!box.hidden || box.innerHTML){ box.hidden=true; box.innerHTML=''; } pKey=''; return; }
+  if(key===pKey){
+    const inp=$('#psn');
+    if(inp && inp!==document.activeElement && nm) inp.value=nm;
+    return;
+  }
+  pKey=key;
+  box.hidden=false;
+  const tip=kind==='new'
+    ? 'Текущие регуляторы и эквалайзер сохранятся в новый пресет.'
+    : 'Слот сохранён. Поправь регуляторы или эквалайзер и нажми «Сохранить» — имя и текущие настройки запишутся в слот.';
+  const acts=kind==='new'
+    ? '<button type=button class=prim id=ps-save>Сохранить как свой</button><button type=button class=ghost id=ps-cancel>Отмена</button>'
+    : '<button type=button class=prim id=ps-save>Сохранить</button>'
+      +'<button type=button class=del id=ps-del>Удалить</button>'
+      +'<button type=button class=ghost id=ps-cancel>Отмена</button>';
+  box.innerHTML=
+    '<div class=eqprow><input id=psn type=text maxlength=20 autocomplete=off placeholder="Название пресета" value="'+esc(nm)+'">'
+    +eqTipHtml(tip)+'</div>'
+    +'<div class=eqpacts>'+acts+'</div>';
+  const inp=$('#psn');
+  if(kind==='new' && inp) setTimeout(()=>{ try{ inp.focus(); }catch(e){} },30);
+  if(inp) inp.onkeydown=ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); const b=$('#ps-save'); if(b) b.click(); } };
+  const sv=$('#ps-save'); if(sv) sv.onclick=()=>pSlotSave();
+  const cn=$('#ps-cancel'); if(cn) cn.onclick=()=>pClose();
+  const dl=$('#ps-del'); if(dl) dl.onclick=()=>pSlotDel();
+}
+async function pSlotSave(){
+  const inp=$('#psn'); const nm=inp?inp.value.trim():'';
+  if(!nm){ toast('введи название'); if(inp) inp.focus(); return; }
+  if(!bleOn()){ toast('сначала подключись'); return; }
+  let slot=-1;
+  if(pNew){
+    const mask=pSavedMask(), n=pCount();
+    for(let s=0;s<n;s++) if(!((mask>>s)&1)){ slot=s; break; }
+    if(slot<0){ toast('все слоты заняты (до '+n+')'); return; }
+  } else if(S.preset>=0 && S.preset<pCount() && ((S.saved>>S.preset)&1)) slot=S.preset;
+  else return;
+  try{
+    let r=await ask('preset '+(slot+1)+' save '+nm);
+    if(r && r.ok===false){
+      // прошивка постарше не понимает имя в save — сохраняем и переименовываем отдельно
+      r=await ask('preset '+(slot+1)+' save');
+      if(r && r.ok!==false) r=await ask('preset '+(slot+1)+' name '+nm);
+    }
+    if(r && r.ok===false){ toast(eqErrText(r.why)||'не вышло'); return; }
+    if(r && r.eq) clearEqPending();
+    pNew=false; pOpen=true; pKey='';
+    applyState(r);
+    toast('пресет сохранён');
+  }catch(e){ toast('ошибка: '+e.message); }
+}
+async function pSlotDel(){
+  if(!S || S.preset<0 || S.preset>=pCount() || !((S.saved>>S.preset)&1)) return;
+  if(!bleOn()){ toast('сначала подключись'); return; }
+  const s=S.preset, nm=pSlotName(s);
+  if(!await uiConfirm('Удалить пресет «'+nm+'»?')) return;
+  try{
+    const r=await ask('preset '+(s+1)+' delete');
+    if(r && r.ok===false){ toast(eqErrText(r.why)||'не вышло'); return; }
+    if(r && r.eq) clearEqPending();
+    pNew=false; pOpen=false; pKey='';
+    applyState(r);
+    toast('пресет удалён');
+  }catch(e){ toast('ошибка: '+e.message); }
+}
 function buildSlots(){
-  const sl=$('#slots'); sl.innerHTML='';
-  if(!S.params.length) return;
-  for(let s=0;s<3;s++){
-    const row=document.createElement('div'); row.className='pslot';
-
-    const nm=document.createElement('input');
-    nm.type='text'; nm.className='pname'; nm.id='pn'+s; nm.maxLength=20;
-    nm.placeholder='Пресет '+(s+1); nm.autocomplete='off';
-    nm.value=(S.names&&S.names[s])||'';
-    const commit=async()=>{
-      const v=nm.value.trim();
-      if(v===((S.names&&S.names[s])||'')) return;
-      await api('/api/preset?slot='+s+'&act=rename&name='+encodeURIComponent(v));
-      S.names[s]=v; syncSlots(); toast('имя сохранено');
-    };
-    nm.onchange=commit;
-    nm.onblur=commit;
-    nm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();nm.blur();}};
-
-    const load=document.createElement('button');
-    load.className='ghost'; load.textContent='Загрузить'; load.id='pl'+s;
-    load.onclick=()=>preset(s,'load');
-
-    const save=document.createElement('button');
-    save.textContent='Сохранить'; save.id='ps'+s;
-    save.onclick=()=>preset(s,'save');
-
-    row.appendChild(nm); row.appendChild(load); row.appendChild(save);
-    sl.appendChild(row);
-  }
-  syncSlots();
+  const sl=$('#slots'); if(!sl) return;
+  sl.innerHTML='<div class="eqpres" id="pslots"></div><div class="eqpedit" id="psedit" hidden></div>';
+  renderSlots();
 }
-
-// Имена и активный слот обновляем, не мешая вводу.
-function syncSlots(){
-  const mask=(S&&S.saved)|0;
-  for(let s=0;s<3;s++){
-    const nm=$('#pn'+s); if(!nm) continue;
-    if(nm!==document.activeElement) nm.value=(S.names&&S.names[s])||'';
-    nm.classList.toggle('on',S.preset===s);
-    const lb=$('#pl'+s); if(lb) lb.disabled=!((mask>>s)&1);
-  }
-}
+// Имена и активный слот обновляем при каждом state.
+function syncSlots(){ renderSlots(); }
 
 function status(){
   const on=bleOn(), s=S||{};
@@ -1854,6 +1986,7 @@ function applyState(o){
     if(o.equ) S.equ=eqUsers(o.equ);
   }
   syncParams(); syncSlots(); status(); syncLed();
+  eqSyncActive(o);
   if(S.eq){ if(!eqBuilt) buildEq(); else syncEq(); }
   // Если led ещё не пришёл — показываем дефолтный VU, а не пустую страницу.
   applyModeUI((S&&S.led&&S.led.mode!=null)?S.led.mode:0);
@@ -1869,9 +2002,10 @@ async function refresh(silent){
 async function preset(s,a){
   if(!bleOn()){ toast('сначала подключись'); return; }
   try{
-    const r=await ask('preset '+(s+1)+' '+a);
+    const r=await ask('preset '+(s+1)+' '+(a||'load'));
     if(r && r.ok===false){ toast('слот пуст'); return; }
     if(r && r.eq) clearEqPending();
+    if(a==='load'){ pNew=false; pOpen=false; pKey=''; }
     applyState(r);
     toast(a==='save'?'сохранено':'загружено');
   }catch(e){ toast('ошибка: '+e.message); }
@@ -1972,7 +2106,7 @@ async function bleForget(){
 
 async function bleCmd(c){
   if(!bleOn()){ toast('сначала подключись'); return; }
-  if(c==='defaults' && !confirm('Сбросить все регуляторы к заводским?')) return;
+  if(c==='defaults' && !await uiConfirm('Сбросить все регуляторы к заводским?','Сбросить',false)) return;
   try{
     const r=await ask(c);
     if(r && r.params){ if(r.eq && c==='defaults') clearEqPending(); applyState(r); }
@@ -2300,39 +2434,75 @@ function buildFreqLabels(){
 // Комментарии у ползунков прячем в кружок «!»: на телефоне текст больше
 // не растягивает карточки, а подсказка открывается по тапу.
 function setupTips(){
+  const attach=(p,label)=>{
+    const tip=document.createElement('span');
+    tip.className='tip';
+    tip.setAttribute('role','button');
+    tip.setAttribute('tabindex','0');
+    tip.setAttribute('aria-label','Подсказка');
+    tip.appendChild(document.createTextNode('!'));
+    p.className='bub';
+    tip.appendChild(p);
+    label.appendChild(tip);
+  };
+  const rowLabel=row=>{
+    const fc=row.firstElementChild;
+    if(fc && fc.matches('span.muted')) return fc;
+    const b=row.querySelector('b');
+    return b || fc || row;
+  };
+  const nearRow=p=>{
+    const prev=p.previousElementSibling;
+    if(!prev) return null;
+    if(prev.classList.contains('row')) return prev;
+    if(prev.matches('input, .seg')){
+      const pp=prev.previousElementSibling;
+      if(pp && pp.classList.contains('row')) return pp;
+    }
+    return null;
+  };
+  // Комментарии у ползунков в «Настройке режима» — свои подсказки у каждой строки.
   $$('.lset').forEach(l=>{
-    // В одном блоке бывает несколько настроек: у каждой подсказки свой
-    // заголовок. Ищем ближайшую строку ВЫШЕ подсказки, а не первую в блоке,
-    // иначе текст «Цвет полос» уезжал к «Сколько полос».
-    const ps=[...l.querySelectorAll(':scope > p.hint, :scope > p.muted')];
-    ps.forEach(p=>{
+    [...l.querySelectorAll(':scope > p.hint, :scope > p.muted')].forEach(p=>{
       let row=p.previousElementSibling;
       while(row && !row.classList.contains('row')) row=row.previousElementSibling;
       if(!row) row=l.querySelector(':scope > .row');
       if(!row) return;
-      const tip=document.createElement('span');
-      tip.className='tip';
-      tip.setAttribute('role','button');
-      tip.setAttribute('tabindex','0');
-      tip.setAttribute('aria-label','Подсказка');
-      tip.textContent='!';
-      const bub=document.createElement('span');
-      bub.className='bub';
-      bub.innerHTML=p.innerHTML;
-      tip.appendChild(bub);
-      const label=row.querySelector('span.muted')||row.firstElementChild||row;
-      label.appendChild(tip);
-      p.remove();
+      attach(p, rowLabel(row));
     });
   });
+  // Остальные описания (кроме меню BLE) — тоже в кружок «!» у ближайшего
+  // заголовка строки/карточки. Живые статусы (#o-msg) не трогаем;
+  // #l-mdesc и #l-none остаются теми же элементами внутри подсказки.
+  $$('p.hint, p.muted').forEach(p=>{
+    if(!p.isConnected || p.closest('.lset') || p.closest('.tip') || p.closest('#conn')) return;
+    if(p.id==='o-msg') return;
+    const row=nearRow(p);
+    if(row){ attach(p, rowLabel(row)); return; }
+    const card=p.closest('.card');
+    if(!card) return;
+    const t=card.querySelector('summary b') || card.querySelector('summary') ||
+      card.querySelector('b.cardtitle') || card.querySelector(':scope > b') ||
+      card.querySelector('b');
+    if(t) attach(p, t);
+  });
   document.addEventListener('click',e=>{
-    if(e.target.closest('.bub')) return;
     const t=e.target.closest('.tip');
+    // «!» часто живёт внутри <summary>: тап по нему не должен сворачивать блок.
+    if(t && t.closest('summary')) e.preventDefault();
+    if(e.target.closest('.bub')) return;
     $$('.tip.on').forEach(x=>{ if(x!==t) x.classList.remove('on'); });
     if(t) t.classList.toggle('on');
   });
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape') $$('.tip.on').forEach(x=>x.classList.remove('on'));
+    if(e.key==='Escape'){ $$('.tip.on').forEach(x=>x.classList.remove('on')); return; }
+    if(e.key!=='Enter' && e.key!==' ') return;
+    const t=e.target.closest && e.target.closest('.tip');
+    if(!t) return;
+    e.preventDefault();
+    e.stopPropagation();
+    $$('.tip.on').forEach(x=>{ if(x!==t) x.classList.remove('on'); });
+    t.classList.toggle('on');
   });
 }
 
@@ -2635,10 +2805,11 @@ async function otaRun(){
       toast('на сайте старее, чем в плате');
       return;
     }
-    if(!confirm((same?'Переустановить v'+m.ver+'?'
+    if(!await uiConfirm((same?'Переустановить v'+m.ver+'?'
         :'Обновить v'+cur+' → v'+m.ver+'?')+
       '\n\n'+(m.notes||'')+
-      '\n\nТелефон держи рядом, 30–60 секунд.')){ otaUi(0,'обновление отменено'); return; }
+      '\n\nТелефон держи рядом, 30–60 секунд.',
+      same?'Переустановить':'Обновить',false)){ otaUi(0,'обновление отменено'); return; }
 
     otaUi(0.01,'качаю прошивку с сайта…');
     const rf=await fetch(m.file+'?t='+Date.now(),{cache:'no-store'});
