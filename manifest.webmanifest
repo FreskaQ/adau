@@ -1,6 +1,6 @@
 {
-  "name": "ADAU DSP",
-  "short_name": "ADAU",
+  "name": "VRN DSP",
+  "short_name": "VRN",
   "description": "Пульт ADAU1701 по Bluetooth LE",
   "start_url": "./",
   "scope": "./",
@@ -10,8 +10,23 @@
   "theme_color": "#0f131a",
   "lang": "ru",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

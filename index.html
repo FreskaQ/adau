@@ -6,7 +6,7 @@
 <link rel=apple-touch-icon href="icon-192.png">
 <meta name=mobile-web-app-capable content=yes>
 <meta name=apple-mobile-web-app-status-bar-style content=black-translucent>
-<title>ADAU DSP</title>
+<title>VRN DSP</title>
 <style>
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;
  src:url(fonts/inter-cyrillic.woff2) format('woff2');
@@ -287,6 +287,8 @@ a{color:#5fb3ff;text-decoration:none}
   .eqpedit .eqpacts button.prim{background:linear-gradient(180deg,#5a97ff,#3d78e6);color:#fff;border:1px solid #6aa2ff}
   .eqpedit .eqpacts button.del{background:#2a1c22;color:#ff9a95;border:1px solid #55313a}
   .eqpedit .eqpacts button.ghost{background:#1d2839;color:#c7d5ea;border:1px solid #2b3a52}
+  .eqpedit .pinfo{margin:6px 0 0;font-size:11.5px;line-height:1.35;color:#8494aa}
+  .eqpedit .pinfo b{color:#c7d5ea;font-weight:600}
   .eqouts{display:flex;gap:6px;margin:0 0 8px}
   .eqouts button{flex:1;margin:0;min-height:38px;padding:7px 8px;font-size:13px;
     background:#1d2839;color:#c7d5ea;border:1px solid #2b3a52;border-radius:10px}
@@ -393,7 +395,7 @@ a{color:#5fb3ff;text-decoration:none}
 </style></head><body>
 
 <header>
- <div class=brand><b>ADAU DSP</b><small class=ver id=ver hidden></small></div>
+ <div class=brand><b>VRN DSP</b><small class=ver id=ver hidden></small></div>
  <div class=hact>
   <button class=hicon data-t=diag onclick=showTab('diag') title="Диагностика" aria-label="Диагностика"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6"/></svg></button>
  </div>
@@ -488,7 +490,7 @@ a{color:#5fb3ff;text-decoration:none}
   </div>
 
   <details class=card>
-    <summary><b>Настройка режима</b><span class=muted>только выбранного</span></summary>
+    <summary><b>Настройка режима</b><span class=muted>свои у каждого режима</span></summary>
     <div class=body id=l-modeset>
 
     <div class="lset lsub" id=l-subvu hidden>
@@ -737,6 +739,15 @@ a{color:#5fb3ff;text-decoration:none}
     <div class=row><span class=muted>Пресет</span><b id=d-preset>…</b></div>
   </div>
   <div class=card>
+    <b class=cardtitle>Резервная копия</b>
+    <p class=hint>Выгружает файл JSON со всеми настройками: регуляторы, слоты
+    «Пульта», встроенные и свои эквалайзеры, подсветка и профили всех 15 режимов.
+    Плата при этом ничего не меняет.</p>
+    <div class=btns>
+      <button class=ghost id=bk-btn onclick=bkExport()>Выгрузить настройки</button>
+    </div>
+  </div>
+  <div class=card>
     <b>Команды BLE</b>
     <p class=muted>Протокол простой: текст, одна команда на строку.
     Ответ — JSON-строка.</p>
@@ -760,7 +771,7 @@ const inflight={}, queued={};
 let eqOut=0, eqSel=[0,0], eqBuilt=false, eqDrag=null, eqRaf=0;
 let eqActK='', eqAct=-1, eqPopen=false, eqPnew=false, eqPkey='';
 let eqLandOff=false, eqBedOpen=false;
-let pOpen=false, pNew=false, pKey='';
+let pOpen=false, pNew=false, pKey='', pEdit=-1;
 const eqTimers={}, eqSent={}, eqInflight={}, eqQueued={};
 const fmt=(v,u)=>(+v).toFixed(1)+(u?' '+u:'');
 const fmtN=v=>(+v).toFixed(1);
@@ -1765,19 +1776,31 @@ async function eqUserDel(){
 // сохраняет текущие настройки в свободный слот.
 function pCount(){ return (S && S.slots) || 3; }
 function pSavedMask(){ return (S && S.saved)|0; }
-function pSlotOn(s){ return !!S && S.preset===s && !!(pSavedMask()&(1<<s)); }
+function pSlotActive(s){ return !!S && S.preset===s && !!(pSavedMask()&(1<<s)); }
+// Слот, открытый в панели редактирования, остаётся «текущим», даже если
+// эквалайзер потом поменяли через вкладку «Эквалайзер» (тогда пресет пульта
+// становится ручным, S.preset=255, но панель и сохранение должны работать).
+function pSlotEditing(s){ return pOpen && !pNew && pEdit===s && !!(pSavedMask()&(1<<s)); }
+function pSlotOn(s){ return pSlotActive(s) || pSlotEditing(s); }
 function pSlotName(s){ const n=((S&&S.names&&S.names[s])||'').trim(); return n||('Пресет '+(s+1)); }
-function pClose(){ pNew=false; pOpen=false; pKey=''; renderSlots(); }
+function pEqLabel(){
+  const a=(S&&S.eqa)||[];
+  const k=+a[0]||0, i=+a[1];
+  if(k===1 && S.eqp && S.eqp[i]!==undefined) return S.eqp[i]||('EQ '+(i+1));
+  if(k===2 && S.equ && S.equ[i]) return S.equ[i].n||('Свой EQ '+(i+1));
+  return 'вручную';
+}
+function pClose(){ pNew=false; pOpen=false; pKey=''; pEdit=-1; renderSlots(); }
 function pAddOpen(){
   if(!S) return;
   const mask=pSavedMask(), n=pCount();
   if(mask===((1<<n)-1)){ toast('все слоты заняты (до '+n+') — удали ненужный'); return; }
-  pNew=true; pOpen=true; pKey=''; renderSlots();
+  pNew=true; pOpen=true; pKey=''; pEdit=-1; renderSlots();
 }
 function pSlotTap(s){
   if(!pSlotOn(s)){ preset(s,'load'); return; }
-  if(pOpen && !pNew && pKey==='s'+s){ pOpen=false; pKey=''; renderSlots(); }
-  else { pOpen=true; pNew=false; pKey=''; renderSlots(); }
+  if(pSlotEditing(s)){ pClose(); return; }
+  pNew=false; pOpen=true; pEdit=s; pKey=''; renderSlots();
 }
 function renderSlots(){
   const box=$('#pslots'); if(!box || !S) return;
@@ -1795,20 +1818,26 @@ function renderSlotEdit(){
   const box=$('#psedit'); if(!box) return;
   let key='', kind='', nm='', slot=-1;
   if(pNew){ key='new'; kind='new'; }
-  else if(pOpen && S && S.preset>=0 && S.preset<pCount() && ((S.saved>>S.preset)&1)){
-    slot=S.preset; key='s'+slot; kind='s'; nm=(S.names&&S.names[slot])||'';
+  else if(pOpen && S && pEdit>=0 && pEdit<pCount() && ((S.saved>>pEdit)&1)){
+    slot=pEdit; key='s'+slot; kind='s'; nm=(S.names&&S.names[slot])||'';
   }
-  if(!key){ if(!box.hidden || box.innerHTML){ box.hidden=true; box.innerHTML=''; } pKey=''; return; }
+  if(!key){
+    if(!box.hidden || box.innerHTML){ box.hidden=true; box.innerHTML=''; }
+    pKey='';
+    if(!pNew){ pOpen=false; pEdit=-1; }
+    return;
+  }
   if(key===pKey){
     const inp=$('#psn');
     if(inp && inp!==document.activeElement && nm) inp.value=nm;
+    const eqn=$('#ps-eq'); if(eqn) eqn.textContent=pEqLabel();
     return;
   }
   pKey=key;
   box.hidden=false;
   const tip=kind==='new'
     ? 'Текущие регуляторы и эквалайзер сохранятся в новый пресет.'
-    : 'Слот сохранён. Поправь регуляторы или эквалайзер и нажми «Сохранить» — имя и текущие настройки запишутся в слот.';
+    : 'Слот сохранён. Поправь регуляторы или эквалайзер и нажми «Сохранить» — имя и текущие настройки запишутся в слот. EQ-пресет можно сменить на вкладке «Эквалайзер»: панель останется открытой.';
   const acts=kind==='new'
     ? '<button type=button class=prim id=ps-save>Сохранить как свой</button><button type=button class=ghost id=ps-cancel>Отмена</button>'
     : '<button type=button class=prim id=ps-save>Сохранить</button>'
@@ -1817,7 +1846,8 @@ function renderSlotEdit(){
   box.innerHTML=
     '<div class=eqprow><input id=psn type=text maxlength=20 autocomplete=off placeholder="Название пресета" value="'+esc(nm)+'">'
     +eqTipHtml(tip)+'</div>'
-    +'<div class=eqpacts>'+acts+'</div>';
+    +'<div class=eqpacts>'+acts+'</div>'
+    +'<div class=pinfo>EQ-пресет: <b id=ps-eq>'+esc(pEqLabel())+'</b> · меняется во вкладке «Эквалайзер»</div>';
   const inp=$('#psn');
   if(kind==='new' && inp) setTimeout(()=>{ try{ inp.focus(); }catch(e){} },30);
   if(inp) inp.onkeydown=ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); const b=$('#ps-save'); if(b) b.click(); } };
@@ -1834,7 +1864,8 @@ async function pSlotSave(){
     const mask=pSavedMask(), n=pCount();
     for(let s=0;s<n;s++) if(!((mask>>s)&1)){ slot=s; break; }
     if(slot<0){ toast('все слоты заняты (до '+n+')'); return; }
-  } else if(S.preset>=0 && S.preset<pCount() && ((S.saved>>S.preset)&1)) slot=S.preset;
+  } else if(pEdit>=0 && pEdit<pCount() && ((pSavedMask()>>pEdit)&1)) slot=pEdit;
+  else if(S.preset>=0 && S.preset<pCount() && ((S.saved>>S.preset)&1)) slot=S.preset;
   else return;
   try{
     let r=await ask('preset '+(slot+1)+' save '+nm);
@@ -1845,21 +1876,25 @@ async function pSlotSave(){
     }
     if(r && r.ok===false){ toast(eqErrText(r.why)||'не вышло'); return; }
     if(r && r.eq) clearEqPending();
-    pNew=false; pOpen=true; pKey='';
+    pNew=false; pOpen=true; pEdit=slot; pKey='';
     applyState(r);
     toast('пресет сохранён');
   }catch(e){ toast('ошибка: '+e.message); }
 }
 async function pSlotDel(){
-  if(!S || S.preset<0 || S.preset>=pCount() || !((S.saved>>S.preset)&1)) return;
+  if(!S) return;
+  let s=-1;
+  if(pOpen && !pNew && pEdit>=0 && pEdit<pCount() && ((S.saved>>pEdit)&1)) s=pEdit;
+  else if(S.preset>=0 && S.preset<pCount() && ((S.saved>>S.preset)&1)) s=S.preset;
+  if(s<0) return;
   if(!bleOn()){ toast('сначала подключись'); return; }
-  const s=S.preset, nm=pSlotName(s);
+  const nm=pSlotName(s);
   if(!await uiConfirm('Удалить пресет «'+nm+'»?')) return;
   try{
     const r=await ask('preset '+(s+1)+' delete');
     if(r && r.ok===false){ toast(eqErrText(r.why)||'не вышло'); return; }
     if(r && r.eq) clearEqPending();
-    pNew=false; pOpen=false; pKey='';
+    pNew=false; pOpen=false; pKey=''; pEdit=-1;
     applyState(r);
     toast('пресет удалён');
   }catch(e){ toast('ошибка: '+e.message); }
@@ -1984,6 +2019,7 @@ function applyState(o){
     if(o.eq) mergeEq(o.eq);
     if(o.eqp) S.eqp=o.eqp.slice();
     if(o.equ) S.equ=eqUsers(o.equ);
+    if(o.eqa) S.eqa=o.eqa.slice();
   }
   syncParams(); syncSlots(); status(); syncLed();
   eqSyncActive(o);
@@ -2005,7 +2041,7 @@ async function preset(s,a){
     const r=await ask('preset '+(s+1)+' '+(a||'load'));
     if(r && r.ok===false){ toast('слот пуст'); return; }
     if(r && r.eq) clearEqPending();
-    if(a==='load'){ pNew=false; pOpen=false; pKey=''; }
+    if(a==='load'){ pNew=false; pOpen=false; pKey=''; pEdit=-1; }
     applyState(r);
     toast(a==='save'?'сохранено':'загружено');
   }catch(e){ toast('ошибка: '+e.message); }
@@ -2114,6 +2150,29 @@ async function bleCmd(c){
   }catch(e){ toast('ошибка: '+e.message); }
 }
 
+// Выгрузка резервной копии настроек в файл (техрежим). Команда backup может
+// быть длинной (все EQ-кривые и профили режимов), поэтому таймаут больше.
+async function bkExport(){
+  if(!bleOn()){ toast('сначала подключись'); return; }
+  const btn=$('#bk-btn'); if(btn) btn.disabled=true;
+  try{
+    const r=await ask('backup',30000);
+    if(!r || r.backup!==1){ toast('не вышло'); return; }
+    const d=new Date(), p=n=>String(n).padStart(2,'0');
+    r.exported=d.toISOString();
+    const txt=JSON.stringify(r,null,1);
+    const name='vrn-dsp-backup-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())
+      +'-'+p(d.getHours())+p(d.getMinutes())+'.json';
+    const url=URL.createObjectURL(new Blob([txt],{type:'application/json'}));
+    const a=document.createElement('a');
+    a.href=url; a.download=name; a.style.display='none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+    toast('файл '+name);
+  }catch(e){ toast('ошибка: '+e.message); }
+  finally{ if(btn) btn.disabled=false; }
+}
+
 // ------------------------------------------------------------ подсветка
 
 let ledPoll=null, brTimer=0, bhTimer=0, softTimer=0;
@@ -2121,6 +2180,15 @@ let bgTimer=0, spdTimer=0, flTimer=0, perTimer=0, hueTimer=0, fallTimer=0, punch
 let turnTimer=0, reacTimer=0, idleTimer=0, lenTimer=0;
 let snTimer=0, splThrTimer=0;
 let spdDrag=false, spdDragT=0;   // пока палец на ползунке скорости — не перебиваем его опросом
+
+// У каждого режима свои сохранённые настройки: при смене режима гасим
+// отложенные команды ползунков, чтобы значение старого режима не ушло новому.
+function clearLedModeTimers(){
+  [spdTimer,flTimer,perTimer,hueTimer,fallTimer,turnTimer,reacTimer,idleTimer,lenTimer,snTimer,splThrTimer]
+    .forEach(t=>clearTimeout(t));
+  spdTimer=flTimer=perTimer=hueTimer=fallTimer=turnTimer=reacTimer=idleTimer=lenTimer=snTimer=splThrTimer=0;
+  spdDrag=false;
+}
 
 // Какие настройки есть у каждого режима (совпадает с тем, что реально
 // используется в render() прошивки). «Фон» и «Яркость» — общие для всех,
@@ -2534,6 +2602,7 @@ $$('#l-modes button').forEach(b=>b.onclick=()=>{
   const cur=(S&&S.led)?S.led.mode:-1;
   // Повторный тап по уже выбранной группе не сбрасывает подрежим.
   const m=(modeGroup(cur)===g)?cur:g;
+  clearLedModeTimers();
   $$('#l-modes button').forEach(x=>x.classList.toggle('on',x===b));
   applyModeUI(m);
   ledCmd('mode '+m);
@@ -2541,6 +2610,7 @@ $$('#l-modes button').forEach(b=>b.onclick=()=>{
 // Подрежимы объединённых пунктов: в прошивку уходит точный номер режима.
 $$('.lsub button').forEach(b=>b.onclick=()=>{
   const m=+b.dataset.sm;
+  clearLedModeTimers();
   $$('.lsub button').forEach(x=>x.classList.toggle('on',x===b));
   $$('#l-modes button').forEach(x=>x.classList.toggle('on',+x.dataset.m===modeGroup(m)));
   applyModeUI(m);
