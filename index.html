@@ -260,17 +260,17 @@ a{color:#5fb3ff;text-decoration:none}
   .eqpres button{margin:0;min-height:34px;padding:7px 11px;font-size:12.5px;font-weight:600;
     background:#1d2839;color:#c7d5ea;border:1px solid #2b3a52;border-radius:9px}
   .eqpres button.user{border-color:#3d5a85;background:#1a2c48;color:#cfe0fa}
-  .eqpres button.user.on{background:linear-gradient(180deg,#5a97ff,#3d78e6);color:#fff;border-color:#6aa2ff}
+  .eqpres button.on{background:linear-gradient(180deg,#5a97ff,#3d78e6);color:#fff;border-color:#6aa2ff}
   .eqpres button.add{background:transparent;border:1px dashed #40536f;color:#8fb4ea}
-  .eqpedit{margin:8px 0 0;background:#111823;border:1px solid #1e2836;border-radius:12px;padding:9px 10px}
-  .eqpedit input{width:100%;margin:0;padding:9px 10px;font-size:14px}
+  .eqpedit{position:relative;margin:8px 0 0;background:#111823;border:1px solid #1e2836;border-radius:12px;padding:9px 10px}
+  .eqpedit .eqprow{display:flex;align-items:center;gap:7px}
+  .eqpedit input{flex:1;min-width:0;width:auto;margin:0;padding:9px 10px;font-size:14px}
   .eqpedit .eqpacts{display:flex;gap:6px;margin:7px 0 0}
   .eqpedit .eqpacts button{flex:1;margin:0;min-height:34px;padding:6px 8px;font-size:12.5px;
     font-weight:600;border-radius:9px}
   .eqpedit .eqpacts button.prim{background:linear-gradient(180deg,#5a97ff,#3d78e6);color:#fff;border:1px solid #6aa2ff}
   .eqpedit .eqpacts button.del{background:#2a1c22;color:#ff9a95;border:1px solid #55313a}
   .eqpedit .eqpacts button.ghost{background:#1d2839;color:#c7d5ea;border:1px solid #2b3a52}
-  .eqpedit .eqpnote{margin:7px 0 0;font-size:11px;color:#72839a;line-height:1.35}
   .eqouts{display:flex;gap:6px;margin:0 0 8px}
   .eqouts button{flex:1;margin:0;min-height:38px;padding:7px 8px;font-size:13px;
     background:#1d2839;color:#c7d5ea;border:1px solid #2b3a52;border-radius:10px}
@@ -674,7 +674,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let S=null, timers={}, sent={}, bbOpen={};
 const inflight={}, queued={};
 let eqOut=0, eqSel=[0,0], eqBuilt=false, eqDrag=null, eqRaf=0;
-let eqPsel=-1, eqPnew=false, eqPkey='';
+let eqActK='', eqAct=-1, eqPopen=false, eqPnew=false, eqPkey='';
 const eqTimers={}, eqSent={}, eqInflight={}, eqQueued={};
 const fmt=(v,u)=>(+v).toFixed(1)+(u?' '+u:'');
 const fmtN=v=>(+v).toFixed(1);
@@ -986,7 +986,7 @@ function send(i,v){
 // совпадает с тем, что реально уходит в ADAU1701.
 const EQ_FMIN=20, EQ_FMAX=20000, EQ_GMAX=18, EQ_QMIN=0.1, EQ_QPEAK=10, EQ_QSHELF=1.0;
 const EQ_OUTS_UI=[{n:'Выход 1'},{n:'Выход 2'}];
-const EQ_TYPES=['Пик','Низкая полка','Высокая полка'];
+const EQ_TYPES=['Пик','ФНЧ','ВФЧ'];
 const EQ_GRID_F=[20,50,100,200,500,1000,2000,5000,10000,20000];
 const EQ_GRID_L=['20','50','100','200','500','1k','2k','5k','10k','20k'];
 const EQ_W=334, EQ_H=248, EQ_L=20, EQ_R=3, EQ_T=5, EQ_B=16;
@@ -1332,13 +1332,14 @@ async function eqLoadPreset(i,name){
     const r=await ask('eq preset '+(i+1));
     if(r && r.ok===false){ toast('не вышло'); return; }
     if(r && r.eq) clearEqPending();
-    eqPsel=-1; eqPnew=false; eqPkey='';
+    eqActK='b'; eqAct=i; eqPopen=false; eqPnew=false; eqPkey='';
     applyState(r);
     toast('EQ: '+name);
   }catch(e){ toast('ошибка: '+e.message); }
 }
 
-// ---- свои пресеты EQ: чипсы встроенных + пользовательских, сохранение/переименование/удаление
+// ---- пресеты EQ: встроенные + свои; первый тап загружает, второй тап по
+// активному открывает панель редактирования (сохранить/сбросить/удалить).
 function eqErrText(why){
   return ({full:'все слоты заняты (до 6)',empty:'пресет пуст',name:'введи название',
            preset:'нет такого пресета'})[why]||'не вышло';
@@ -1350,54 +1351,83 @@ function eqChip(name,cls,title,fn){
   b.onclick=fn;
   return b;
 }
+function eqActOn(k,i){ return eqAct===i && eqActK===k; }
+function eqPresetTap(k,i,name){
+  if(eqActOn(k,i)){
+    // второй тап по активному пресету — открыть/закрыть панель редактирования
+    if(eqPopen && !eqPnew && eqPkey===k+i){ eqPopen=false; eqPkey=''; renderEqPresets(); }
+    else { eqPopen=true; eqPnew=false; eqPkey=''; renderEqPresets(); }
+    return;
+  }
+  if(k==='b') eqLoadPreset(i,name); else eqUserLoad(i,name);
+}
 function renderEqPresets(){
   const pr=$('#eqpresets'); if(!pr || !S) return;
   pr.innerHTML='';
+  const hint='нажми, чтобы загрузить; по активному — ещё раз, чтобы изменить';
   (S.eqp||[]).forEach((name,i)=>
-    pr.appendChild(eqChip(name,'','',()=>eqLoadPreset(i,name))));
+    pr.appendChild(eqChip(name,(eqActOn('b',i)?'on':''),hint,
+      ()=>eqPresetTap('b',i,name))));
   const eu=S.equ||[];
   for(let i=0;i<eu.length;i++){
     const u=eu[i]; if(!u) continue;
     const nm=u.n||('Пресет '+(i+1));
-    pr.appendChild(eqChip(nm,'user'+(eqPsel===i&&!eqPnew?' on':''),
-      'свой пресет — нажми, чтобы загрузить и изменить',()=>eqUserLoad(i,nm)));
+    pr.appendChild(eqChip(nm,'user'+(eqActOn('u',i)?' on':''),hint,
+      ()=>eqPresetTap('u',i,nm)));
   }
   pr.appendChild(eqChip('+ Свой пресет','add','сохранить текущую кривую как свой пресет',()=>eqUserAddOpen()));
   syncEqEditBar();
 }
 function eqUserAddOpen(){
-  eqPnew=true; eqPsel=-1; eqPkey='';
+  eqPnew=true; eqPopen=true; eqPkey='';
   renderEqPresets();
 }
 function eqUserClose(){
-  eqPnew=false; eqPsel=-1; eqPkey='';
+  eqPnew=false; eqPopen=false; eqPkey='';
   renderEqPresets();
+}
+function eqTipHtml(html){
+  return '<span class=tip role=button tabindex=0 aria-label="Подсказка">!<span class=bub>'+html+'</span></span>';
 }
 function syncEqEditBar(){
   const box=$('#eqpedit'); if(!box) return;
-  let u=null, key='';
-  if(eqPnew) key='new';
-  else if(eqPsel>=0 && S.equ && S.equ[eqPsel]){ u=S.equ[eqPsel]; key='u'+eqPsel; }
-  if(!key){ box.hidden=true; box.innerHTML=''; eqPkey=''; return; }
+  let key='', kind='', nm='';
+  if(eqPnew){ key='new'; kind='new'; }
+  else if(eqPopen && eqActK==='b' && eqAct>=0 && S.eqp && S.eqp[eqAct]!==undefined){
+    key='b'+eqAct; kind='b'; nm=S.eqp[eqAct]||'';
+  }else if(eqPopen && eqActK==='u' && eqAct>=0 && S.equ && S.equ[eqAct]){
+    key='u'+eqAct; kind='u'; nm=S.equ[eqAct].n||'';
+  }
+  if(!key){ if(!box.hidden || box.innerHTML){ box.hidden=true; box.innerHTML=''; } eqPkey=''; return; }
   if(key===eqPkey){
     const inp=$('#eqpn');
-    if(inp && inp!==document.activeElement && u) inp.value=u.n||'';
+    if(inp && inp!==document.activeElement && nm) inp.value=nm;
     return;
   }
   eqPkey=key;
   box.hidden=false;
+  const tip=kind==='new'
+    ? 'Текущая кривая обоих выходов сохранится в новый пресет.'
+    : (kind==='b'
+      ? 'Пресет загружен в эквалайзер. Поправь кривую и нажми «Сохранить» — имя и текущая кривая запишутся в пресет. «Сбросить» вернёт заводские имя и кривую.'
+      : 'Пресет загружен в эквалайзер. Поправь кривую и нажми «Сохранить» — имя и текущая кривая запишутся в пресет.');
+  const acts=kind==='new'
+    ? '<button type=button class=prim id=eqp-save>Сохранить как свой</button><button type=button class=ghost id=eqp-cancel>Отмена</button>'
+    : '<button type=button class=prim id=eqp-save>Сохранить</button>'
+      +(kind==='b'
+        ? '<button type=button class=del id=eqp-reset>Сбросить</button>'
+        : '<button type=button class=del id=eqp-del>Удалить</button>')
+      +'<button type=button class=ghost id=eqp-cancel>Отмена</button>';
   box.innerHTML=
-    '<div class=eqprow><input id=eqpn type=text maxlength=20 autocomplete=off placeholder="Название пресета" value="'+esc(u?(u.n||''):'')+'"></div>'
-    +(eqPnew
-      ? '<div class=eqpacts><button type=button class=prim id=eqp-save>Сохранить как свой</button><button type=button class=ghost id=eqp-cancel>Отмена</button></div>'
-        +'<p class=eqpnote>Текущая кривая обоих выходов сохранится в новый пресет.</p>'
-      : '<div class=eqpacts><button type=button class=prim id=eqp-save>Сохранить</button><button type=button class=del id=eqp-del>Удалить</button><button type=button class=ghost id=eqp-cancel>Отмена</button></div>'
-        +'<p class=eqpnote>Пресет загружен в эквалайзер. Поправь кривую и нажми «Сохранить» — имя и текущая кривая запишутся в этот пресет.</p>');
+    '<div class=eqprow><input id=eqpn type=text maxlength=20 autocomplete=off placeholder="Название пресета" value="'+esc(nm)+'">'
+    +eqTipHtml(tip)+'</div>'
+    +'<div class=eqpacts>'+acts+'</div>';
   const inp=$('#eqpn');
-  if(eqPnew && inp) setTimeout(()=>{ try{ inp.focus(); }catch(e){} },30);
+  if(kind==='new' && inp) setTimeout(()=>{ try{ inp.focus(); }catch(e){} },30);
   if(inp) inp.onkeydown=ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); const b=$('#eqp-save'); if(b) b.click(); } };
-  const sv=$('#eqp-save'); if(sv) sv.onclick=()=>eqUserSave();
+  const sv=$('#eqp-save'); if(sv) sv.onclick=()=>eqPresetSave();
   const cn=$('#eqp-cancel'); if(cn) cn.onclick=()=>eqUserClose();
+  const rs=$('#eqp-reset'); if(rs) rs.onclick=()=>eqBuiltinReset();
   const dl=$('#eqp-del'); if(dl) dl.onclick=()=>eqUserDel();
 }
 async function eqUserLoad(i,nm){
@@ -1408,12 +1438,12 @@ async function eqUserLoad(i,nm){
     const r=await ask('eq upreset '+(i+1)+' load');
     if(r && r.ok===false){ toast(eqErrText(r.why)); return; }
     if(r && r.eq) clearEqPending();
-    eqPsel=i; eqPnew=false; eqPkey='';
+    eqActK='u'; eqAct=i; eqPopen=false; eqPnew=false; eqPkey='';
     applyState(r);
     toast('EQ: '+nm);
   }catch(e){ toast('ошибка: '+e.message); }
 }
-async function eqUserSave(){
+async function eqPresetSave(){
   const inp=$('#eqpn'); const nm=inp?inp.value.trim():'';
   if(!nm){ toast('введи название'); if(inp) inp.focus(); return; }
   if(!bleOn()){ toast('сначала подключись'); return; }
@@ -1424,29 +1454,45 @@ async function eqUserSave(){
     free=eu.findIndex(u=>!u);
     if(free<0) free=eu.length;
     cmd='eq upreset add '+nm;
-  }else{
-    if(eqPsel<0) return;
-    cmd='eq upreset '+(eqPsel+1)+' save '+nm;
-  }
+  }else if(eqActK==='b' && eqAct>=0){
+    cmd='eq preset '+(eqAct+1)+' save '+nm;
+  }else if(eqActK==='u' && eqAct>=0){
+    cmd='eq upreset '+(eqAct+1)+' save '+nm;
+  }else return;
   try{
     const r=await ask(cmd);
     if(r && r.ok===false){ toast(eqErrText(r.why)); return; }
     if(r && r.eq) clearEqPending();
-    if(eqPnew && free>=0) eqPsel=free;
+    if(eqPnew && free>=0){ eqActK='u'; eqAct=free; }
     eqPnew=false; eqPkey='';
     applyState(r);
     toast('пресет сохранён');
   }catch(e){ toast('ошибка: '+e.message); }
 }
+async function eqBuiltinReset(){
+  if(eqActK!=='b' || eqAct<0) return;
+  if(!bleOn()){ toast('сначала подключись'); return; }
+  const nm=(S.eqp&&S.eqp[eqAct])||'пресет';
+  if(!confirm('Сбросить «'+nm+'» к заводским имени и кривой?')) return;
+  clearEqPending();
+  try{
+    const r=await ask('eq preset '+(eqAct+1)+' reset');
+    if(r && r.ok===false){ toast(eqErrText(r.why)); return; }
+    if(r && r.eq) clearEqPending();
+    eqPkey='';
+    applyState(r);
+    toast('пресет сброшен');
+  }catch(e){ toast('ошибка: '+e.message); }
+}
 async function eqUserDel(){
-  if(eqPsel<0) return;
-  const u=S.equ && S.equ[eqPsel]; if(!u) return;
+  if(eqActK!=='u' || eqAct<0) return;
+  const u=S.equ && S.equ[eqAct]; if(!u) return;
   if(!bleOn()){ toast('сначала подключись'); return; }
   if(!confirm('Удалить пресет «'+(u.n||'без названия')+'»?')) return;
   try{
-    const r=await ask('eq upreset '+(eqPsel+1)+' delete');
+    const r=await ask('eq upreset '+(eqAct+1)+' delete');
     if(r && r.ok===false){ toast(eqErrText(r.why)); return; }
-    eqPsel=-1; eqPnew=false; eqPkey='';
+    eqActK=''; eqAct=-1; eqPnew=false; eqPopen=false; eqPkey='';
     applyState(r);
     toast('пресет удалён');
   }catch(e){ toast('ошибка: '+e.message); }
