@@ -221,6 +221,9 @@ a{color:#5fb3ff;text-decoration:none}
   details.card[open]>summary:after{transform:rotate(180deg)}
   details.card[open]>summary{border-bottom:1px solid #1e2836}
   details.card .body{padding:12px 13px 2px}
+  .eqcard{padding:0;overflow:hidden}
+  .eqsum{display:flex;align-items:center;gap:8px;padding:13px;min-height:48px;
+    font-weight:600;font-size:15px;border-bottom:1px solid #1e2836}
   details.adv{background:#111823;border-radius:11px;padding:8px 11px;margin-top:8px}
   details.adv>summary{list-style:none;font-size:12.5px;color:#8ea1bb;cursor:pointer}
   details.adv>summary::-webkit-details-marker{display:none}
@@ -313,10 +316,10 @@ a{color:#5fb3ff;text-decoration:none}
     border:1px solid #2b3a52;border-radius:9px;flex:0 0 auto}
   .eqfsbtn svg{width:15px;height:15px;display:block}
   .eqfsbtn.on{background:#223a5e;border-color:#3d5a85;color:#eaf2ff}
-  details.eqcard>summary>b{flex:0 0 auto}
-  details.eqcard>summary>.muted{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .eqcard .eqsum>b{flex:0 0 auto}
+  .eqcard .eqsum>.muted{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
   @media (max-width:420px){
-    details.eqcard>summary>.muted{display:none}
+    .eqcard .eqsum>.muted{display:none}
   }
   body.eq-land{overflow:hidden}
   body.eq-land header,body.eq-land nav{display:none!important}
@@ -325,9 +328,8 @@ a{color:#5fb3ff;text-decoration:none}
     background:#0b0f16;display:block!important}
   body.eq-land #eq .eqcard{position:absolute;inset:0;margin:0;border:0;border-radius:0;
     display:block;overflow:hidden;background:#0b0f16}
-  body.eq-land #eq .eqcard>summary{display:flex;align-items:center;gap:8px;height:35px;min-height:35px;
+  body.eq-land #eq .eqsum{display:flex;align-items:center;gap:8px;height:35px;min-height:35px;
     padding:2px 12px;font-size:13px;border-bottom:1px solid #1e2836}
-  body.eq-land #eq .eqcard>summary:after{display:none}
   body.eq-land #eq .eqcard .body{position:absolute;left:0;right:0;top:35px;bottom:0;overflow:hidden;
     padding:6px 10px 8px;display:grid;gap:6px 10px;
     grid-template-columns:minmax(0,1fr) auto;
@@ -1167,11 +1169,11 @@ function queueEqRedraw(){
 function buildEq(){
   const box=$('#eq'); if(!box) return;
   box.hidden=false;
-  box.innerHTML='<details class="card eqcard" id="eqcard" open>'
-    +'<summary><b>Эквалайзер</b><span class=muted id=eq-sub></span>'
+  box.innerHTML='<div class="card eqcard" id="eqcard">'
+    +'<div class=eqsum><b>Эквалайзер</b><span class=muted id=eq-sub></span>'
     +'<button type=button class=eqfsbtn id=eq-fs title="На весь экран (поверни телефон горизонтально)">'
     +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'
-    +'<span id=eq-fs-t>Во весь экран</span></button></summary>'
+    +'<span id=eq-fs-t>Во весь экран</span></button></div>'
     +'<div class="body">'
     +'<div class=eqpsec><div class=eqpres id=eqpresets></div><div class=eqpedit id=eqpedit hidden></div></div>'
     +'<div class=eqouts id=eqouts></div>'
@@ -1179,7 +1181,7 @@ function buildEq(){
     +'<div class=eqbands id=eqbands></div>'
     +'<div class=eqedit id=eqedit></div>'
     +'<p class=hint>Тяни точки на графике: влево-вправо — частота, вверх-вниз — усиление. Точный Q, тип полосы и обход — ниже.</p>'
-    +'</div></details>';
+    +'</div></div>';
   EQ_OUTS_UI.forEach((d,i)=>{
     const b=document.createElement('button');
     b.type='button'; b.textContent=d.n; b.dataset.o=i;
@@ -1436,11 +1438,7 @@ function syncEqLand(){
   const active=!!(page && page.classList.contains('on'));
   const land=active && !!(eqLandMq && eqLandMq.matches) && !eqLandOff;
   document.body.classList.toggle('eq-land',land);
-  if(land){
-    const c=$('#eqcard'); if(c && !c.open) c.open=true;
-  }else{
-    eqBedOpen=false;
-  }
+  if(!land) eqBedOpen=false;
   syncEqBed();
   if(eqFitGraph() && S && S.eq) drawEqGraph();
   updateEqFsBtn();
