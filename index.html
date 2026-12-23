@@ -281,9 +281,9 @@ a{color:#5fb3ff;text-decoration:none}
   .eqpedit{position:relative;margin:8px 0 0;background:#111823;border:1px solid #1e2836;border-radius:12px;padding:9px 10px}
   .eqpedit .eqprow{display:flex;align-items:center;gap:7px}
   .eqpedit input{flex:1;min-width:0;width:auto;margin:0;padding:9px 10px;font-size:14px}
-  .eqpedit .eqpacts{display:flex;gap:6px;margin:7px 0 0}
-  .eqpedit .eqpacts button{flex:1;margin:0;min-height:34px;padding:6px 8px;font-size:12.5px;
-    font-weight:600;border-radius:9px}
+  .eqpedit .eqpacts{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 0}
+  .eqpedit .eqpacts button{flex:1 1 auto;margin:0;min-height:34px;padding:6px 8px;font-size:12.5px;
+    font-weight:600;border-radius:9px;white-space:nowrap}
   .eqpedit .eqpacts button.prim{background:linear-gradient(180deg,#5a97ff,#3d78e6);color:#fff;border:1px solid #6aa2ff}
   .eqpedit .eqpacts button.del{background:#2a1c22;color:#ff9a95;border:1px solid #55313a}
   .eqpedit .eqpacts button.ghost{background:#1d2839;color:#c7d5ea;border:1px solid #2b3a52}
@@ -1591,7 +1591,7 @@ async function eqLoadPreset(i,name){
 // ---- пресеты EQ: встроенные + свои; первый тап загружает, второй тап по
 // активному открывает панель редактирования (сохранить/сбросить/удалить).
 function eqErrText(why){
-  return ({full:'все слоты заняты (до '+((S&&S.equ&&S.equ.length)||10)+')',empty:'пресет пуст',name:'введи название',
+  return ({full:'все слоты заняты (до '+((S&&S.equ&&S.equ.length)||16)+')',empty:'пресет удалён или пуст',name:'введи название',
            preset:'нет такого пресета'})[why]||'не вышло';
 }
 function eqChip(name,cls,title,fn){
@@ -1628,10 +1628,12 @@ function renderEqPresets(){
   const pr=$('#eqpresets'); if(!pr || !S) return;
   const oldScroll=pr.scrollLeft;
   pr.innerHTML='';
-  const hint='нажми, чтобы загрузить; по активному — ещё раз, чтобы изменить';
-  (S.eqp||[]).forEach((name,i)=>
+  const hint='нажми, чтобы загрузить; по активному — ещё раз, чтобы изменить или удалить';
+  (S.eqp||[]).forEach((name,i)=>{
+    if(name==null) return;
     pr.appendChild(eqChip(name,(eqActOn('b',i)?'on':''),hint,
-      ()=>eqPresetTap('b',i,name))));
+      ()=>eqPresetTap('b',i,name)));
+  });
   const eu=S.equ||[];
   for(let i=0;i<eu.length;i++){
     const u=eu[i]; if(!u) continue;
@@ -1665,7 +1667,7 @@ function syncEqEditBar(){
   const box=$('#eqpedit'); if(!box) return;
   let key='', kind='', nm='';
   if(eqPnew){ key='new'; kind='new'; }
-  else if(eqPopen && eqActK==='b' && eqAct>=0 && S.eqp && S.eqp[eqAct]!==undefined){
+  else if(eqPopen && eqActK==='b' && eqAct>=0 && S.eqp && S.eqp[eqAct]!=null){
     key='b'+eqAct; kind='b'; nm=S.eqp[eqAct]||'';
   }else if(eqPopen && eqActK==='u' && eqAct>=0 && S.equ && S.equ[eqAct]){
     key='u'+eqAct; kind='u'; nm=S.equ[eqAct].n||'';
@@ -1681,13 +1683,13 @@ function syncEqEditBar(){
   const tip=kind==='new'
     ? 'Текущая кривая обоих выходов сохранится в новый пресет.'
     : (kind==='b'
-      ? 'Пресет загружен в эквалайзер. Поправь кривую и нажми «Сохранить» — имя и текущая кривая запишутся в пресет. «Сбросить» вернёт заводские имя и кривую.'
+      ? 'Пресет загружен в эквалайзер. Поправь кривую и нажми «Сохранить» — имя и текущая кривая запишутся в пресет. «Сбросить» вернёт заводские имя и кривую, «Удалить» уберёт пресет из списка.'
       : 'Пресет загружен в эквалайзер. Поправь кривую и нажми «Сохранить» — имя и текущая кривая запишутся в пресет.');
   const acts=kind==='new'
     ? '<button type=button class=prim id=eqp-save>Сохранить как свой</button><button type=button class=ghost id=eqp-cancel>Отмена</button>'
     : '<button type=button class=prim id=eqp-save>Сохранить</button>'
       +(kind==='b'
-        ? '<button type=button class=del id=eqp-reset>Сбросить</button>'
+        ? '<button type=button class=ghost id=eqp-reset>Сбросить</button><button type=button class=del id=eqp-del>Удалить</button>'
         : '<button type=button class=del id=eqp-del>Удалить</button>')
       +'<button type=button class=ghost id=eqp-cancel>Отмена</button>';
   box.innerHTML=
@@ -1700,7 +1702,7 @@ function syncEqEditBar(){
   const sv=$('#eqp-save'); if(sv) sv.onclick=()=>eqPresetSave();
   const cn=$('#eqp-cancel'); if(cn) cn.onclick=()=>eqUserClose();
   const rs=$('#eqp-reset'); if(rs) rs.onclick=()=>eqBuiltinReset();
-  const dl=$('#eqp-del'); if(dl) dl.onclick=()=>eqUserDel();
+  const dl=$('#eqp-del'); if(dl) dl.onclick=()=>eqPresetDel();
 }
 async function eqUserLoad(i,nm){
   if(!bleOn()){ toast('сначала подключись'); return; }
@@ -1740,6 +1742,24 @@ async function eqPresetSave(){
     applyState(r);
     toast('пресет сохранён');
   }catch(e){ toast('ошибка: '+e.message); }
+}
+async function eqBuiltinDel(){
+  if(eqActK!=='b' || eqAct<0) return;
+  const nm=(S.eqp&&S.eqp[eqAct])||'пресет';
+  if(!bleOn()){ toast('сначала подключись'); return; }
+  if(!await uiConfirm('Удалить встроенный пресет «'+nm+'»? Вернуть его можно только сбросом настроек.')) return;
+  clearEqPending();
+  try{
+    const r=await ask('eq preset '+(eqAct+1)+' delete');
+    if(r && r.ok===false){ toast(eqErrText(r.why)); return; }
+    if(r && r.eq) clearEqPending();
+    eqActK=''; eqAct=-1; eqPnew=false; eqPopen=false; eqPkey='';
+    applyState(r);
+    toast('пресет удалён');
+  }catch(e){ toast('ошибка: '+e.message); }
+}
+function eqPresetDel(){
+  if(eqActK==='b') eqBuiltinDel(); else eqUserDel();
 }
 async function eqBuiltinReset(){
   if(eqActK!=='b' || eqAct<0) return;
@@ -1786,7 +1806,7 @@ function pSlotName(s){ const n=((S&&S.names&&S.names[s])||'').trim(); return n||
 function pEqLabel(){
   const a=(S&&S.eqa)||[];
   const k=+a[0]||0, i=+a[1];
-  if(k===1 && S.eqp && S.eqp[i]!==undefined) return S.eqp[i]||('EQ '+(i+1));
+  if(k===1 && S.eqp && S.eqp[i]!=null) return S.eqp[i]||('EQ '+(i+1));
   if(k===2 && S.equ && S.equ[i]) return S.equ[i].n||('Свой EQ '+(i+1));
   return 'вручную';
 }
@@ -2142,7 +2162,7 @@ async function bleForget(){
 
 async function bleCmd(c){
   if(!bleOn()){ toast('сначала подключись'); return; }
-  if(c==='defaults' && !await uiConfirm('Сбросить все регуляторы к заводским?','Сбросить',false)) return;
+  if(c==='defaults' && !await uiConfirm('Сбросить регуляторы, текущий EQ и встроенные EQ-пресеты к заводским? Слоты и свои EQ-пресеты останутся.','Сбросить',false)) return;
   try{
     const r=await ask(c);
     if(r && r.params){ if(r.eq && c==='defaults') clearEqPending(); applyState(r); }
