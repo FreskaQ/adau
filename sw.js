@@ -1,5 +1,5 @@
 ﻿// Офлайн-кэш: пульт работает без интернета, связь с платой идёт по BLE.
-const CACHE = "adau-ble-v84";
+const CACHE = "adau-ble-v85";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png",
   "fonts/inter-cyrillic.woff2", "fonts/inter-latin.woff2"];
 const SCOPE = new URL(self.registration.scope);

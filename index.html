@@ -440,6 +440,9 @@ a{color:#5fb3ff;text-decoration:none}
   <p class=hint>Плата <b>VRN DSP</b> рядом (до ~10 м). Chrome спросит
   разрешение на Bluetooth — выбери устройство <b>VRN DSP</b>. Если списка
   нет, включи геолокацию: Android без неё не сканирует BLE.</p>
+  <p class=hint>На Android Chrome выбор <b>VRN DSP</b> нужен после каждого
+  холодного запуска браузера: без нажатия сайт подключаться не может.
+  Пока вкладка открыта, обрыв связи пульт переживает сам.</p>
   <div id=c-more hidden>
   <div class=card>
     <div class=row><span class=muted>Прошивка</span><b id=c-ver>—</b></div>
@@ -2124,7 +2127,7 @@ function status(){
   if(name) name.textContent=on?((ble.dev&&ble.dev.name)||'VRN DSP'):'Плата не подключена';
   if(st){
     st.textContent=on?'подключено по BLE'
-      :'Включи Bluetooth и подключись — пульт запомнит её.';
+      :'Включи Bluetooth и нажми «Подключить» — после обрыва пульт вернётся сам.';
     st.className=on?'muted ok':'muted';
   }
   if(bar) bar.classList.toggle('on',on);
@@ -2305,6 +2308,7 @@ function bleDisconnect(silent){
   autoSeq++;
   const dev=ble.dev;
   detach();
+  ble.dev=null;             // ручное отключение — авто-возврат не нужен
   try{ if(dev && dev.gatt) dev.gatt.disconnect(); }catch(e){}
   status();
   if(!silent) toast('отключено');
@@ -2315,23 +2319,30 @@ function bleDisconnect(silent){
 // попытки, как otaReconnect; ручное подключение/OTA отменяют авто-попытки.
 let autoBusy=false, autoSeq=0;
 async function autoBle(tries=1, allowOta=false){
-  if(!navigator.bluetooth || !navigator.bluetooth.getDevices) return false;
+  if(!navigator.bluetooth) return false;
   if(autoBusy || bleOn() || (otaBusy && !allowOta)) return bleOn();
   autoBusy=true;
   const seq=autoSeq;
   try{
     for(let i=0;i<Math.max(1,tries);i++){
       if(seq!==autoSeq || bleOn() || (otaBusy && !allowOta)) return bleOn();
-      let dev=null;
-      try{
-        const devs=await navigator.bluetooth.getDevices();
-        let id='';
-        try{ id=localStorage.getItem('adauDev')||''; }catch(e){}
-        dev=devs.find(d=>id && d.id===id) ||
-          devs.find(d=>/VRN\s*DSP/i.test(d.name||'')) ||
-          devs.find(d=>/VRN|ADAU/i.test(d.name||''));
-      }catch(e){ return false; }
-      if(!dev) return false;      // нет сохранённого разрешения — нужен жест
+      // В той же вкладке BluetoothDevice остаётся в памяти — reconnect по нему
+      // работает и там, где navigator.bluetooth.getDevices() недоступен
+      // (Chrome на Android). При холодном старте getDevices нужен для поиска
+      // ранее разрешённого устройства, но на Android он обычно не даёт доступ.
+      let dev=ble.dev;
+      if(!dev && navigator.bluetooth.getDevices){
+        try{
+          const devs=await navigator.bluetooth.getDevices();
+          let id='';
+          try{ id=localStorage.getItem('adauDev')||''; }catch(e){}
+          dev=devs.find(d=>id && d.id===id) ||
+            devs.find(d=>/VRN\s*DSP/i.test(d.name||'')) ||
+            devs.find(d=>/VRN|ADAU/i.test(d.name||''));
+        }catch(e){ return false; }
+        if(!dev) return false;    // нет сохранённого разрешения — нужен жест
+      }
+      if(!dev) return false;
       if(seq!==autoSeq || bleOn() || (otaBusy && !allowOta)) return bleOn();
       try{ await attach(dev); }catch(e){}
       if(seq!==autoSeq) return bleOn();
