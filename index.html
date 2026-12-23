@@ -495,7 +495,7 @@ a{color:#5fb3ff;text-decoration:none}
   </div>
 
   <details class=card>
-    <summary><b>Настройка режима</b><span class=muted>свои у каждого режима</span></summary>
+    <summary><b>Настройка режима</b><span class=muted>свои у каждого режима · сохраняются</span></summary>
     <div class=body id=l-modeset>
 
     <div class="lset lsub" id=l-subvu hidden>
@@ -2415,8 +2415,9 @@ function clearLedModeTimers(){
 }
 
 // Какие настройки есть у каждого режима (совпадает с тем, что реально
-// используется в render() прошивки). «Фон» и «Яркость» — общие для всех,
-// поэтому они вне этого списка.
+// используется в render() прошивки). Порядок в массиве — порядок показа:
+// сначала движение/размер, потом спад, реакция и акценты. «Фон» и
+// «Яркость» — общие для всех, поэтому они вне этого списка.
 const LSET={
   0:['fall'],              // VU — спад шкалы
   1:['spd','fall'],        // VU радуга — скорость вращения и спад
@@ -2425,14 +2426,14 @@ const LSET={
   4:['fl','fall'],         // 1 полоса
   5:['per','fall'],        // строб — период и спад яркости
   6:['hue'],               // цвет
-  7:['fl','spd','fall'],   // бегущие — порог, скорость бега, спад
+  7:['spd','fl','fall'],   // бегущие — скорость бега, порог, спад
   8:['fl','fall'],         // спектр — подчёркивание пиков и спад
   9:['spd'],               // смена цвета — скорость
   10:['spd'],              // радуга — скорость
   11:['fall'],             // импульс — спад
   12:['fall'],             // Мембрана — спад волны
   13:['spd','fall'],       // комета — скорость бега и длина хвоста
-  14:['spd','fall','turn','rgb','reac','idle','len','sn','spl','splk']  // змейка — скорость, хвост, разворот, цвет, реакция, тишина, длина, число змеек, разрыв, порог разрыва
+  14:['spd','len','sn','fall','turn','reac','idle','rgb','spl','splk']  // змейка: скорость → размер/хвост → разворот → реакция → цвет → разрыв
 };
 
 const MDESC=[
@@ -2467,10 +2468,26 @@ function modeGroup(m){
 
 function applyModeUI(m){
   const keys=LSET[m]||[];
-  $$('#l-modeset .lset').forEach(el=>{
-    if(el.classList.contains('lsub')) return;
-    el.hidden = keys.indexOf(el.dataset.p)<0;
-  });
+  const box=$('#l-modeset'), none=$('#l-none');
+  if(box){
+    const byKey={};
+    [...box.children].forEach(el=>{
+      if(el.classList && el.classList.contains('lset') && !el.classList.contains('lsub') && el.dataset.p)
+        byKey[el.dataset.p]=el;
+    });
+    // Показываем настройки режима в заданном порядке, а не в порядке
+    // общей разметки: у «Змейки» так сначала движение и размер, потом
+    // реакция, цвет и разрыв. Неиспользуемые поля просто прячем.
+    [...box.children].forEach(el=>{
+      if(el.classList && el.classList.contains('lset') && !el.classList.contains('lsub') && el.dataset.p)
+        el.hidden=true;
+    });
+    keys.forEach(k=>{
+      const el=byKey[k]; if(!el) return;
+      el.hidden=false; box.appendChild(el);
+    });
+    if(none) box.appendChild(none);
+  }
   const g=modeGroup(m);
   const nm=$('#l-mode'); if(nm) nm.textContent=(MNAMES[m]||'—');
   $$('#l-modes button').forEach(b=>b.classList.toggle('on',+b.dataset.m===g));
@@ -2478,7 +2495,7 @@ function applyModeUI(m){
   const sb=$('#l-subbands'); if(sb) sb.hidden = g!==2;
   const ss=$('#l-subspek');  if(ss) ss.hidden = g!==7;
   $$('.lsub button').forEach(b=>b.classList.toggle('on',+b.dataset.sm===m));
-  const none=$('#l-none'); if(none) none.hidden = keys.length>0;
+  if(none) none.hidden = keys.length>0;
   const d=$('#l-mdesc'); if(d) d.textContent=MDESC[m]||'';
 }
 
