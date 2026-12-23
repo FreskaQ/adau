@@ -295,7 +295,7 @@ a{color:#5fb3ff;text-decoration:none}
   .eqouts button{flex:1;margin:0;min-height:38px;padding:7px 8px;font-size:13px;
     background:#1d2839;color:#c7d5ea;border:1px solid #2b3a52;border-radius:10px}
   .eqouts button.on{background:linear-gradient(180deg,#5a97ff,#3d78e6);color:#fff;border-color:#6aa2ff}
-  .eqgwrap{background:#0c121c;border:1px solid #1e2a3d;border-radius:12px;overflow:hidden;margin:0 0 10px}
+  .eqgwrap{background:#0c121c;border:0;border-radius:0;overflow:hidden;margin:0 -12px 10px}
   .eqgwrap svg{display:block;width:100%;height:auto;touch-action:pan-y;-webkit-user-select:none;user-select:none}
   .eqnode{cursor:grab;touch-action:none}
   .eqnode:active{cursor:grabbing}
@@ -367,7 +367,7 @@ a{color:#5fb3ff;text-decoration:none}
   body.eq-land #eq .eqouts{grid-area:outs;margin:0;align-self:center;justify-self:end;flex:0 0 auto}
   body.eq-land #eq .eqouts button{flex:0 0 auto;min-height:30px;padding:4px 8px;font-size:11.5px;
     white-space:nowrap}
-  body.eq-land #eq .eqgwrap{grid-area:graph;margin:0;min-height:0;display:flex;align-items:stretch}
+  body.eq-land #eq .eqgwrap{grid-area:graph;margin:0 -10px;min-height:0;display:flex;align-items:stretch}
   body.eq-land #eq .eqgwrap svg{width:100%;height:100%;min-height:0;touch-action:none}
   body.eq-land #eq .eqbands{grid-area:bands;margin:0;gap:4px;
     grid-template-columns:repeat(auto-fit,minmax(52px,1fr))}
@@ -386,6 +386,7 @@ a{color:#5fb3ff;text-decoration:none}
   body.eq-land #eq .eqcard .body>.hint{display:none}
   @media (orientation:landscape) and (max-height:560px){
     body.eq-land #eq .eqcard .body{gap:5px 8px;padding:5px 8px 6px}
+    body.eq-land #eq .eqgwrap{margin:0 -8px}
     body.eq-land #eq .eqbands{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
   }
   @media (orientation:landscape) and (max-height:420px){
@@ -1266,7 +1267,7 @@ const EQ_OUTS_UI=[{n:'Выход 1'},{n:'Выход 2'}];
 const EQ_TYPES=['Пик','ФНЧ','ВФЧ'];
 const EQ_GRID_F=[20,50,100,200,500,1000,2000,5000,10000,20000];
 const EQ_GRID_L=['20','50','100','200','500','1k','2k','5k','10k','20k'];
-const EQ_H=260, EQ_PAD=11, EQ_L=EQ_PAD, EQ_R=EQ_PAD, EQ_T=EQ_PAD, EQ_B=EQ_PAD;
+const EQ_H=260, EQ_L=0, EQ_R=0, EQ_T=0, EQ_B=0;
 const EQ_PH=EQ_H-EQ_T-EQ_B;
 let EQ_W=334, EQ_PW=EQ_W-EQ_L-EQ_R;
 const EQ_FREQS=Array.from({length:161},(_,i)=>EQ_FMIN*Math.pow(EQ_FMAX/EQ_FMIN,i/160));
@@ -1331,17 +1332,6 @@ function drawEqGraph(){
     const y=eqGy(db).toFixed(1);
     g+='<line x1="0" y1="'+y+'" x2="'+EQ_W+'" y2="'+y+'" stroke="'+(db===0?'#33465f':'#172233')+'" stroke-width="'+(db===0?1.3:1)+'"/>';
   }
-  const halo=' pointer-events="none" paint-order="stroke" stroke="#0c121c" stroke-width="3.2" stroke-linejoin="round"';
-  for(let i=0;i<EQ_GRID_F.length;i++){
-    const x=eqFx(EQ_GRID_F[i]);
-    const anchor=i===0?'start':(i===EQ_GRID_F.length-1?'end':'middle');
-    const lx=i===0?5:(i===EQ_GRID_F.length-1?EQ_W-5:x);
-    g+='<text x="'+lx.toFixed(1)+'" y="'+(EQ_H-5)+'" text-anchor="'+anchor+'" font-size="9.5" font-weight="600" fill="#8ea2bd"'+halo+'>'+EQ_GRID_L[i]+'</text>';
-  }
-  for(const db of [12,6,0,-6,-12]){
-    const y=eqGy(db);
-    g+='<text x="5" y="'+(y+3).toFixed(1)+'" font-size="9.5" font-weight="600" fill="'+(db===0?'#a9bdd8':'#788ca7')+'"'+halo+'>'+(db>0?'+':'')+db+'</text>';
-  }
   const coefs=bands.map(eqCoef), sum=new Array(n).fill(0), ind=[];
   for(let b=0;b<bands.length;b++){
     const one=new Array(n), c=coefs[b];
@@ -1357,6 +1347,18 @@ function drawEqGraph(){
   const curve=eqPath(sum), bx1=eqFx(EQ_FMIN).toFixed(1), bx2=eqFx(EQ_FMAX).toFixed(1), by=EQ_H;
   g+='<path d="'+curve+'L'+bx2+' '+by+'L'+bx1+' '+by+'Z" fill="url(#eqfill)"/>';
   g+='<path d="'+curve+'" fill="none" stroke="#5a97ff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></g>';
+  // Подписи частот и дБ — поверх графика и кривых, с тёмной обводкой для читаемости.
+  const halo=' pointer-events="none" paint-order="stroke" stroke="#0c121c" stroke-width="3.2" stroke-linejoin="round"';
+  for(let i=0;i<EQ_GRID_F.length;i++){
+    const x=eqFx(EQ_GRID_F[i]);
+    const anchor=i===0?'start':(i===EQ_GRID_F.length-1?'end':'middle');
+    const lx=i===0?5:(i===EQ_GRID_F.length-1?EQ_W-5:x);
+    g+='<text x="'+lx.toFixed(1)+'" y="'+(EQ_H-5)+'" text-anchor="'+anchor+'" font-size="9.5" font-weight="600" fill="#8ea2bd"'+halo+'>'+EQ_GRID_L[i]+'</text>';
+  }
+  for(const db of [12,6,0,-6,-12]){
+    const y=eqGy(db);
+    g+='<text x="5" y="'+(y+3).toFixed(1)+'" font-size="9.5" font-weight="600" fill="'+(db===0?'#a9bdd8':'#788ca7')+'"'+halo+'>'+(db>0?'+':'')+db+'</text>';
+  }
   for(let b=0;b<bands.length;b++){
     const e=bands[b], x=eqFx(+e[0]), y=eqGy(+e[2]), byp=!!+e[4], on=b===sel;
     const fill=byp?'#141c29':(on?'#ffb35c':'#4f8cff');
