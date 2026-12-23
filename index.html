@@ -1266,7 +1266,7 @@ const EQ_OUTS_UI=[{n:'Выход 1'},{n:'Выход 2'}];
 const EQ_TYPES=['Пик','ФНЧ','ВФЧ'];
 const EQ_GRID_F=[20,50,100,200,500,1000,2000,5000,10000,20000];
 const EQ_GRID_L=['20','50','100','200','500','1k','2k','5k','10k','20k'];
-const EQ_H=248, EQ_L=20, EQ_R=3, EQ_T=5, EQ_B=16;
+const EQ_H=260, EQ_PAD=11, EQ_L=EQ_PAD, EQ_R=EQ_PAD, EQ_T=EQ_PAD, EQ_B=EQ_PAD;
 const EQ_PH=EQ_H-EQ_T-EQ_B;
 let EQ_W=334, EQ_PW=EQ_W-EQ_L-EQ_R;
 const EQ_FREQS=Array.from({length:161},(_,i)=>EQ_FMIN*Math.pow(EQ_FMAX/EQ_FMIN,i/160));
@@ -1318,28 +1318,29 @@ function eqPath(vals){
 function drawEqGraph(){
   const svg=$('#eqgraph'); if(!svg || !S || !S.eq) return;
   const bands=S.eq[eqOut]||[], sel=eqSel[eqOut], n=EQ_FREQS.length;
-  let g='<defs><clipPath id="eqclip"><rect x="'+EQ_L+'" y="'+EQ_T+'" width="'+EQ_PW+'" height="'+EQ_PH+'"/></clipPath>'
+  let g='<defs><clipPath id="eqclip"><rect x="0" y="0" width="'+EQ_W+'" height="'+EQ_H+'"/></clipPath>'
     +'<linearGradient id="eqfill" x1="0" y1="0" x2="0" y2="1">'
     +'<stop offset="0" stop-color="#4f8cff" stop-opacity=".30"/>'
     +'<stop offset="1" stop-color="#4f8cff" stop-opacity="0"/></linearGradient></defs>';
+  // Сетка и график занимают всё окно, подписи частот и дБ лежат поверх него.
   for(let i=0;i<EQ_GRID_F.length;i++){
     const x=eqFx(EQ_GRID_F[i]).toFixed(1);
-    g+='<line x1="'+x+'" y1="'+EQ_T+'" x2="'+x+'" y2="'+(EQ_T+EQ_PH)+'" stroke="#1a2638" stroke-width="1"/>';
+    g+='<line x1="'+x+'" y1="0" x2="'+x+'" y2="'+EQ_H+'" stroke="#172233" stroke-width="1"/>';
   }
   for(const db of [-12,-6,0,6,12]){
     const y=eqGy(db).toFixed(1);
-    g+='<line x1="'+EQ_L+'" y1="'+y+'" x2="'+(EQ_L+EQ_PW)+'" y2="'+y+'" stroke="'+(db===0?'#33465f':'#1a2638')+'" stroke-width="'+(db===0?1.3:1)+'"/>';
+    g+='<line x1="0" y1="'+y+'" x2="'+EQ_W+'" y2="'+y+'" stroke="'+(db===0?'#33465f':'#172233')+'" stroke-width="'+(db===0?1.3:1)+'"/>';
   }
-  g+='<rect x="'+EQ_L+'" y="'+EQ_T+'" width="'+EQ_PW+'" height="'+EQ_PH+'" fill="none" stroke="#24344a" stroke-width="1"/>';
+  const halo=' pointer-events="none" paint-order="stroke" stroke="#0c121c" stroke-width="3.2" stroke-linejoin="round"';
   for(let i=0;i<EQ_GRID_F.length;i++){
     const x=eqFx(EQ_GRID_F[i]);
     const anchor=i===0?'start':(i===EQ_GRID_F.length-1?'end':'middle');
-    const dx=i===0?2:(i===EQ_GRID_F.length-1?-2:0);
-    g+='<text x="'+(x+dx).toFixed(1)+'" y="'+(EQ_H-4)+'" text-anchor="'+anchor+'" font-size="9" fill="#7d8fa8">'+EQ_GRID_L[i]+'</text>';
+    const lx=i===0?5:(i===EQ_GRID_F.length-1?EQ_W-5:x);
+    g+='<text x="'+lx.toFixed(1)+'" y="'+(EQ_H-5)+'" text-anchor="'+anchor+'" font-size="9.5" font-weight="600" fill="#8ea2bd"'+halo+'>'+EQ_GRID_L[i]+'</text>';
   }
   for(const db of [12,6,0,-6,-12]){
     const y=eqGy(db);
-    g+='<text x="1.5" y="'+(y+2.8).toFixed(1)+'" font-size="8.5" fill="'+(db===0?'#8fa4c0':'#6a7e99')+'">'+(db>0?'+':'')+db+'</text>';
+    g+='<text x="5" y="'+(y+3).toFixed(1)+'" font-size="9.5" font-weight="600" fill="'+(db===0?'#a9bdd8':'#788ca7')+'"'+halo+'>'+(db>0?'+':'')+db+'</text>';
   }
   const coefs=bands.map(eqCoef), sum=new Array(n).fill(0), ind=[];
   for(let b=0;b<bands.length;b++){
@@ -1353,7 +1354,7 @@ function drawEqGraph(){
     const one=EQ_FREQS.map(f=>eqMag(coefs[sel],f));
     g+='<path d="'+eqPath(one)+'" fill="none" stroke="#ffb35c" stroke-opacity=".65" stroke-width="1.3"/>';
   }
-  const curve=eqPath(sum), bx1=eqFx(EQ_FMIN).toFixed(1), bx2=eqFx(EQ_FMAX).toFixed(1), by=EQ_T+EQ_PH;
+  const curve=eqPath(sum), bx1=eqFx(EQ_FMIN).toFixed(1), bx2=eqFx(EQ_FMAX).toFixed(1), by=EQ_H;
   g+='<path d="'+curve+'L'+bx2+' '+by+'L'+bx1+' '+by+'Z" fill="url(#eqfill)"/>';
   g+='<path d="'+curve+'" fill="none" stroke="#5a97ff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></g>';
   for(let b=0;b<bands.length;b++){
