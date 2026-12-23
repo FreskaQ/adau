@@ -1,6 +1,6 @@
 ﻿<!doctype html>
 <html lang=ru><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name=viewport content="width=device-width,initial-scale=1">
 <meta name=theme-color content="#12161d">
 <link rel=manifest href="manifest.webmanifest">
 <link rel=apple-touch-icon href="icon-192.png">
@@ -116,10 +116,12 @@ input.pname.on{border-color:#3f6fbe;color:#dbe8ff}
 .modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
  padding:20px;background:rgba(4,8,14,.62);backdrop-filter:blur(2px)}
 .modal[hidden]{display:none}
-.mbox{width:min(340px,100%);background:#141d2b;border:1px solid #26344a;border-radius:16px;
+.mbox{width:min(340px,100%);max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);
+ display:flex;flex-direction:column;background:#141d2b;border:1px solid #26344a;border-radius:16px;
  padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
-.mtxt{font-size:15px;line-height:1.4;white-space:pre-line;margin:0 0 14px;text-align:center}
-.macts{display:flex;gap:8px}
+.mtxt{font-size:15px;line-height:1.4;white-space:pre-line;margin:0 0 14px;text-align:center;
+ flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.macts{display:flex;gap:8px;flex:0 0 auto}
 .macts button{flex:1;margin:0;min-height:40px;padding:8px 10px;font-size:14px;border-radius:10px}
 .macts button.del{background:#2a1c22;color:#ff9a95;border:1px solid #55313a}
 .macts button.prim{background:linear-gradient(180deg,#5a97ff,#3d78e6);color:#fff;border:1px solid #6aa2ff}
@@ -337,6 +339,9 @@ a{color:#5fb3ff;text-decoration:none}
     .eqcard .eqsum>.muted{display:none}
   }
   body.eq-land{overflow:hidden}
+  body.ota-lock nav,body.ota-lock .hact,body.ota-lock #btn-bt,
+  body.ota-lock #conn button:not(#o-btn){pointer-events:none;opacity:.45}
+  body.ota-lock .page:not(#conn){pointer-events:none}
   body.eq-land header,body.eq-land nav{display:none!important}
   body.eq-land #toast{bottom:8px}
   body.eq-land .tip .bub{right:auto;width:min(320px,70vw)}
@@ -471,7 +476,7 @@ a{color:#5fb3ff;text-decoration:none}
   <div class=card>
     <div class=row>
       <div><b class=cardtitle>Подсветка</b><div class=muted id=l-mode>—</div></div>
-      <label class="sw acc"><input type=checkbox id=l-on><i></i></label>
+      <label class="sw acc"><input type=checkbox id=l-on aria-label="Подсветка"><i></i></label>
     </div>
     <div class=seg id=l-modes>
       <button data-m=0>VU</button>
@@ -527,7 +532,7 @@ a{color:#5fb3ff;text-decoration:none}
 
     <div class=lset data-p=spd>
       <div class=row><span class=muted>Скорость</span><b id=l-spd>—</b></div>
-      <input type=range id=l-spdv min=5 max=200 step=5 value=50>
+      <input type=range id=l-spdv min=5 max=200 step=5 value=50 aria-label="Скорость">
       <p class=muted>Быстрота вращения радуги и бега волн: 1× — спокойно,
       4× — быстро. Есть только у режимов с движением. У «Змейки» это база,
       а поверх неё скорость умножается на темп трека (120 BPM ≈ 1×).</p>
@@ -535,35 +540,35 @@ a{color:#5fb3ff;text-decoration:none}
 
     <div class=lset data-p=fl>
       <div class=row><span class=muted>Порог вспышки</span><b id=l-fl>—</b></div>
-      <input type=range id=l-flv min=0 max=30 step=1 value=13>
+      <input type=range id=l-flv min=0 max=30 step=1 value=13 aria-label="Порог вспышки">
       <p class=muted>Во сколько раз полоса должна превысить своё среднее,
       чтобы блок вспыхнул. 0 — вспышки выкл, 1.2…1.5 — как у ColorMusic.</p>
     </div>
 
     <div class=lset data-p=per>
       <div class=row><span class=muted>Период строба</span><b id=l-per>—</b></div>
-      <input type=range id=l-perv min=60 max=600 step=20 value=180>
+      <input type=range id=l-perv min=60 max=600 step=20 value=180 aria-label="Период строба">
       <p class=muted>Промежуток между вспышками: 400–600 мс — спокойно,
       100–150 мс — под быстрый бит.</p>
     </div>
 
     <div class=lset data-p=hue>
       <div class=row><span class=muted>Цвет подсветки</span><b id=l-hue>—</b></div>
-      <input type=range id=l-huev min=0 max=359 step=1 value=0>
+      <input type=range id=l-huev min=0 max=359 step=1 value=0 aria-label="Цвет подсветки">
       <p class=muted>0° — красный, 60° — жёлтый, 120° — зелёный,
       240° — синий, 300° — фиолетовый.</p>
     </div>
 
     <div class=lset data-p=fall>
       <div class=row><span class=muted>Спад</span><b id=l-fall>—</b></div>
-      <input type=range id=l-fallv min=30 max=400 step=10 value=250>
+      <input type=range id=l-fallv min=30 max=400 step=10 value=250 aria-label="Спад">
       <p class=muted>Как быстро гаснет загоревшееся. 250 мс — мягко,
       60–80 мс — резко, «как в колонках». У «Змейки» это длина хвоста.</p>
     </div>
 
     <div class=lset data-p=turn>
       <div class=row><span class=muted>Разворот на удар</span><b id=l-turn>—</b></div>
-      <input type=range id=l-turnv min=0 max=100 step=5 value=50>
+      <input type=range id=l-turnv min=0 max=100 step=5 value=50 aria-label="Разворот на удар">
       <p class=muted>Шанс, что змейка на удар развернётся на месте — но только
       после пробега в четверть ленты, чтобы не топталась в одной зоне.
       0 — разворот только у краёв, 100 — каждый удар.</p>
@@ -582,7 +587,7 @@ a{color:#5fb3ff;text-decoration:none}
 
     <div class=lset data-p=reac>
       <div class=row><span class=muted>Реакция на музыку</span><b id=l-reac>—</b></div>
-      <input type=range id=l-reacv min=0 max=100 step=5 value=60>
+      <input type=range id=l-reacv min=0 max=100 step=5 value=60 aria-label="Реакция на музыку">
       <p class=muted>Насколько плотность музыки добавляет хода поверх темпа: 0 —
       змейка идёт только от BPM, 100 — на тихом куске почти стоит, на плотном
       летит.</p>
@@ -590,7 +595,7 @@ a{color:#5fb3ff;text-decoration:none}
 
     <div class=lset data-p=idle>
       <div class=row><span class=muted>Скорость в тишине</span><b id=l-idle>—</b></div>
-      <input type=range id=l-idlev min=0 max=100 step=5 value=50>
+      <input type=range id=l-idlev min=0 max=100 step=5 value=50 aria-label="Скорость в тишине">
       <p class=muted>Нижний предел хода, когда музыки нет: 0 % — почти стоит,
       50 % — половина обычной скорости, 100 % — не медленнее, чем под музыку.
       Работает и при «Реакции» 100 %.</p>
@@ -598,14 +603,14 @@ a{color:#5fb3ff;text-decoration:none}
 
     <div class=lset data-p=len>
       <div class=row><span class=muted>Длина змейки</span><b id=l-len>—</b></div>
-      <input type=range id=l-lenv min=10 max=60 step=5 value=35>
+      <input type=range id=l-lenv min=10 max=60 step=5 value=35 aria-label="Длина змейки">
       <p class=muted>Сколько ленты занимает тело: 10 % — короткий штрих,
       60 % — длинная змея. Хвост за головой всё равно тянется по «Спаду».</p>
     </div>
 
     <div class=lset data-p=sn>
       <div class=row><span class=muted>Змеек на ленте</span><b id=l-sn>—</b></div>
-      <input type=range id=l-snv min=1 max=4 step=1 value=1>
+      <input type=range id=l-snv min=1 max=4 step=1 value=1 aria-label="Змеек на ленте">
       <p class=muted>Сколько змеек гуляет одновременно: 1 — одна на всю ленту,
       2–4 — стая. Вместе они занимают не больше 85 % ленты, поэтому у каждой
       тело короче, чем по ползунку «Длина».</p>
@@ -624,7 +629,7 @@ a{color:#5fb3ff;text-decoration:none}
 
     <div class=lset data-p=splk>
       <div class=row><span class=muted>Порог разрыва</span><b id=l-splk>—</b></div>
-      <input type=range id=l-splkv min=40 max=80 step=5 value=50>
+      <input type=range id=l-splkv min=40 max=80 step=5 value=50 aria-label="Порог разрыва">
       <p class=muted>Насколько сильной должна быть бочка: 40 % — рвётся на
       каждом ударе, 50 % — примерно через удар, 65–80 % — только самые жирные
       акценты и дропы. На сведённых треках сила удара живёт в районе 46–58 %,
@@ -640,10 +645,10 @@ a{color:#5fb3ff;text-decoration:none}
     <summary><b>Яркость и звук</b><span class=muted>для всех режимов</span></summary>
     <div class=body>
     <div class=row><span class=muted>Яркость</span><b id=l-br>—</b></div>
-    <input type=range id=l-bright min=0 max=255 step=1 value=120>
+    <input type=range id=l-bright min=0 max=255 step=1 value=120 aria-label="Яркость">
     <div class=lset data-p=punch>
       <div class=row><span class=muted>Панч (порог удара)</span><b id=l-punch>—</b></div>
-      <input type=range id=l-punchv min=0 max=100 step=5 value=70>
+      <input type=range id=l-punchv min=0 max=100 step=5 value=70 aria-label="Панч, порог удара">
       <p class=hint>Порог удара: во сколько раз низ должен превысить своё
       среднее за «Опору». <b>80</b> — как 150 в 2.9.9; <b>60–70</b> — чаще,
       <b>90–100</b> — только сильные удары, <b>0</b> — выключить. Работает во
@@ -651,7 +656,7 @@ a{color:#5fb3ff;text-decoration:none}
     </div>
     <div class=lset data-p=bref>
       <div class=row><span class=muted>Опора удара</span><b id=l-bref>—</b></div>
-      <input type=range id=l-brefv min=100 max=1000 step=25 value=300>
+      <input type=range id=l-brefv min=100 max=1000 step=25 value=300 aria-label="Опора удара">
       <p class=hint>Сколько миллисекунд низ усредняется для порога.
       <b>300 мс</b> — как в 2.9.9. Меньше — спокойнее, больше — чувствительнее
       к плотному басу.</p>
@@ -663,7 +668,7 @@ a{color:#5fb3ff;text-decoration:none}
     <summary><b>Лента</b><span class=muted>фон, диоды, автоуровень</span></summary>
     <div class=body>
     <div class=row><span class=muted>Фон ленты</span><b id=l-bg>—</b></div>
-    <input type=range id=l-bgv min=0 max=60 step=1 value=0>
+    <input type=range id=l-bgv min=0 max=60 step=1 value=0 aria-label="Фон ленты">
     <p class=hint>Тусклая подложка незажжённых диодов — лента видна всегда,
     а не только на вспышках. 0 — выкл.</p>
 
@@ -674,19 +679,19 @@ a{color:#5fb3ff;text-decoration:none}
     лампы, синий под клуб, зелёный под «матрицу».</p>
 
     <div class=row><span class=muted>Сглаживание</span><b id=l-soft>выкл</b></div>
-    <input type=range id=l-softv min=0 max=3 step=1 value=0>
+    <input type=range id=l-softv min=0 max=3 step=1 value=0 aria-label="Сглаживание">
     <p class=hint>Размывает резкие края между блоками спектра и волнами.
     0 — выкл, 1 — лёгкое, 3 — сильное (на 32 диодах уже «мягкая» лента).</p>
 
     <div class=row><span class=muted>Дизеринг</span>
-      <label class=sw><input type=checkbox id=l-dith checked><i></i></label>
+      <label class=sw><input type=checkbox id=l-dith checked aria-label="Дизеринг"><i></i></label>
     </div>
     <p class=hint>Временное смешивание соседних значений: на малой яркости
     пропадают ступеньки ШИМ. Если лента слегка «шумит» на видео — выключи.</p>
 
     <div class=row><span class=muted>Диодов в ленте</span>
       <span class=valbox><input class=num id=l-cnt type=number min=8 max=300 step=1
-        inputmode=numeric enterkeyhint=done autocomplete=off placeholder=60><span class=unit>шт</span></span>
+        inputmode=numeric enterkeyhint=done autocomplete=off placeholder=60 aria-label="Диодов в ленте"><span class=unit>шт</span></span>
     </div>
     <p class=hint>От 8 до 300. Применяется по Enter или когда убираешь палец с поля.</p>
 
@@ -767,6 +772,7 @@ a{color:#5fb3ff;text-decoration:none}
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let S=null, timers={}, sent={}, bbOpen={};
+let otaBusy=false, otaWire=false;
 const inflight={}, queued={};
 let eqOut=0, eqSel=[0,0], eqBuilt=false, eqDrag=null, eqRaf=0;
 let eqActK='', eqAct=-1, eqPopen=false, eqPnew=false, eqPkey='';
@@ -786,14 +792,18 @@ const NUS_RX ='6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_TX ='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const OTA_DATA='6e400004-b5a3-f393-e0a9-e50e24dcca9e';
 
-const ble={dev:null,rx:null,tx:null,ota:null,buf:'',dec:null,mtu:20,ping:0};
-const pending=[];        // ожидающие ответа команды: {resolve,reject,timer}
+const ble={dev:null,rx:null,tx:null,ota:null,buf:'',dec:null,mtu:20,ping:0,gen:0,discDev:null};
+const pending=[];        // ожидающие ответа команды: {resolve,reject,timer,name}
+let bleChain=Promise.resolve();
 
 const bleOn=()=>!!ble.rx;
 const bleOk=()=>!!(navigator.bluetooth && navigator.bluetooth.requestDevice);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 function logCmd(s){
   const el=$('#cmdlog'); if(!el) return;
+  s=String(s);
+  if(s.length>240) s=s.slice(0,240)+'…';
   const t=new Date().toLocaleTimeString('ru-RU',{hour12:false});
   if(el.dataset.raw!=='1'){ el.textContent=''; el.dataset.raw='1'; }
   el.textContent+=(el.textContent?'\n':'')+t+'  '+s;
@@ -805,26 +815,161 @@ function logCmd(s){
 }
 
 // Запись: длинные строки режем по 20 байт — так работает любой телефон,
-// плата склеивает куски обратно и разбирает по '\n'.
-async function bleWrite(text){
-  if(!ble.rx) throw new Error('нет связи');
-  const data=new TextEncoder().encode(text+'\n');
-  for(let off=0;off<data.length;off+=20){
-    const part=data.subarray(off,off+20);
-    if(ble.rx.writeValueWithoutResponse) await ble.rx.writeValueWithoutResponse(part);
-    else await ble.rx.writeValue(part);
+// плата склеивает куски обратно и разбирает по '\n'. Все команды идут через
+// одну очередь: иначе куски двух строк перемешаются в буфере платы.
+// При временной ошибке кусок уменьшается и повторяется; если строку так и не
+// удалось дописать, шлём '\n', чтобы обрывок не склеился со следующей командой.
+async function bleWriteData(rx,gen,data,otaCmd){
+  let off=0, chunk=20, wroteAny=false;
+  try{
+    while(off<data.length){
+      if(ble.rx!==rx || ble.gen!==gen) throw new Error('нет связи');
+      let ok=false, lastErr=null;
+      for(let attempt=0; attempt<3 && !ok; attempt++){
+        if(ble.rx!==rx || ble.gen!==gen) throw new Error('нет связи');
+        const end=Math.min(off+chunk,data.length);
+        const part=data.subarray(off,end);
+        try{
+          if(rx.writeValueWithoutResponse) await rx.writeValueWithoutResponse(part);
+          else await rx.writeValue(part);
+          off=end; wroteAny=true; ok=true;
+        }catch(e){
+          lastErr=e;
+          if(ble.rx!==rx || ble.gen!==gen) throw e;
+          if(attempt<2){
+            chunk=Math.max(3,Math.floor(part.length/2));
+            await sleep(35*(attempt+1));
+          }
+        }
+      }
+      if(!ok) throw lastErr;
+      if(chunk<20) chunk=Math.min(20,chunk+4);
+    }
+  }catch(e){
+    if(wroteAny && off>0 && off<data.length && ble.rx===rx && ble.gen===gen){
+      try{
+        const nl=new TextEncoder().encode('\n');
+        if(rx.writeValueWithoutResponse) await rx.writeValueWithoutResponse(nl);
+        else await rx.writeValue(nl);
+      }catch(_){}
+    }
+    throw e;
   }
+}
+
+function bleWrite(text,opts){
+  const otaCmd=!!(opts&&opts.ota);
+  if(otaWire && !otaCmd) return Promise.reject(new Error('идёт прошивка'));
+  const rx=ble.rx, gen=ble.gen;
+  if(!rx) return Promise.reject(new Error('нет связи'));
+  const clean=String(text).replace(/[\r\n]+/g,' ');
+  const data=new TextEncoder().encode(clean+'\n');
+  const p=bleChain.then(()=>bleWriteData(rx,gen,data,otaCmd));
+  bleChain=p.catch(()=>{});
+  return p;
+}
+
+// Ответ backup тоже содержит массив params, но там числа, а не объекты
+// {l,a,min,max,v,...}. Без этой проверки экспорт бэкапа применялся как state.
+function isState(o){
+  if(!o || typeof o!=='object' || !Array.isArray(o.params)) return false;
+  if(o.params.length && (typeof o.params[0]!=='object' || o.params[0]===null)) return false;
+  return typeof o.ver==='string' || typeof o.adau==='boolean' ||
+    Array.isArray(o.eq) || Array.isArray(o.eqp) || typeof o.preset==='number';
+}
+
+function replyKind(o){
+  if(!o || typeof o!=='object') return '';
+  if(isState(o)) return 'state';
+  if(o.backup===1) return 'backup';
+  if(o.ota==='begin') return 'ota-begin';
+  if(o.ota==='done') return 'ota-done';
+  if(o.ota==='abort') return 'ota-abort';
+  if(o.ota && typeof o.ota==='object' && !Array.isArray(o.ota)) return 'ota-state';
+  if(o.bms && typeof o.bms==='object' && !Array.isArray(o.bms)) return 'bms';
+  if(o.bms==='off') return 'bms-off';
+  if(o.bms==='forget') return 'bms-forget';
+  if(o.led && typeof o.led==='object' && !Array.isArray(o.led)) return 'led';
+  if(Array.isArray(o.db)) return 'led-bands';
+  if(o.ok===true && Object.keys(o).length===1) return 'ok';
+  if(o.ok===false) return 'error';
+  return '';
+}
+
+function cmdName(cmd){
+  cmd=String(cmd);
+  if(cmd==='state' || cmd==='defaults') return 'state';
+  if(cmd==='ping') return 'ping';
+  if(cmd==='backup') return 'backup';
+  if(cmd==='ota state') return 'ota-state';
+  if(cmd.startsWith('ota begin')) return 'ota-begin';
+  if(cmd==='ota end') return 'ota-end';
+  if(cmd==='ota abort') return 'ota-abort';
+  if(cmd==='bms') return 'bms';
+  if(cmd==='bms off') return 'bms-off';
+  if(cmd==='bms forget') return 'bms-forget';
+  if(cmd==='led bands') return 'led-bands';
+  if(cmd.startsWith('led ')) return 'led';
+  if(cmd.startsWith('preset ')) return 'preset';
+  if(cmd.startsWith('eq ')) return 'eq';
+  return 'other';
+}
+
+const LED_WHY=['usage','band','i2s','pin led'];
+function errorFits(name,o){
+  const why=String((o&&o.why)||'');
+  if(name==='preset') return !why || why==='slot' || why==='empty';
+  if(name==='eq') return !why || why==='full' || ['preset','empty','name','usage','band'].includes(why);
+  if(name==='led' || name==='led-bands') return !why || LED_WHY.includes(why);
+  if(name==='bms' || name==='bms-off' || name==='bms-forget'){
+    if(!why) return name!=='bms';
+    return why.startsWith('bms ') || (name==='bms' && !LED_WHY.includes(why) &&
+      !['slot','empty','name','preset','full'].includes(why));
+  }
+  if(name==='ota-begin' || name==='ota-end'){
+    return !!why && !why.startsWith('bms ') &&
+      !['preset','empty','name','full','slot','band','i2s','pin led'].includes(why);
+  }
+  return false;
+}
+
+function accepts(name,kind,o){
+  if(name==='state') return kind==='state';
+  if(name==='ping') return kind==='ok';
+  if(name==='backup') return kind==='backup';
+  if(name==='ota-state') return kind==='ota-state';
+  if(name==='ota-begin') return kind==='ota-begin' || (kind==='error' && errorFits(name,o));
+  if(name==='ota-end') return kind==='ota-done' || (kind==='error' && errorFits(name,o));
+  if(name==='ota-abort') return kind==='ota-abort';
+  if(name==='bms') return kind==='bms' || (kind==='error' && errorFits(name,o));
+  if(name==='bms-off') return kind==='bms-off' || (kind==='error' && errorFits(name,o));
+  if(name==='bms-forget') return kind==='bms-forget' || (kind==='error' && errorFits(name,o));
+  if(name==='led-bands') return kind==='led-bands' || (kind==='error' && errorFits(name,o));
+  if(name==='led') return kind==='led' || (kind==='error' && errorFits(name,o));
+  if(name==='preset' || name==='eq')
+    return kind==='state' || (kind==='error' && errorFits(name,o));
+  return false;
 }
 
 function onLine(line){
   logCmd('← '+line);
   let o=null;
   try{ o=JSON.parse(line); }catch(e){}
-  if(o){
-    if(o.params) applyState(o);
+  if(!o || typeof o!=='object') return;
+  const kind=replyKind(o);
+  // Непрошеный state (плата шлёт его при подключении) всегда обновляет UI
+  // и при этом не съедает ожидание ping/led/ota.
+  if(kind==='state') applyState(o);
+  if(!kind) return;
+  let idx=-1;
+  for(let i=0;i<pending.length;i++){
+    if(accepts(pending[i].name,kind,o)){ idx=i; break; }
   }
-  const w=pending.shift();
-  if(w){ clearTimeout(w.timer); o?w.resolve(o):w.resolve(line); }
+  if(idx>=0){
+    const w=pending.splice(idx,1)[0];
+    clearTimeout(w.timer);
+    w.resolve(o);
+  }
 }
 
 function onChunk(e){
@@ -835,21 +980,23 @@ function onChunk(e){
     ble.buf=ble.buf.slice(k+1);
     if(line) onLine(line);
   }
-  if(ble.buf.length>32000) ble.buf='';
+  if(ble.buf.length>80000) ble.buf='';
 }
 
-// Команда с ответом (state / preset / defaults / ping).
+// Команда с ответом (state / preset / defaults / ping / ota / bms / led).
 function ask(cmd,timeout=5000){
   if(!ble.rx) return Promise.reject(new Error('нет связи'));
+  const otaCmd=/^ota(\s|$)/.test(cmd);
+  if(otaWire && !otaCmd) return Promise.reject(new Error('идёт прошивка'));
   return new Promise((resolve,reject)=>{
-    const w={resolve,reject,timer:0};
+    const w={resolve,reject,timer:0,name:cmdName(cmd)};
     pending.push(w);
     w.timer=setTimeout(()=>{
       const k=pending.indexOf(w); if(k>=0) pending.splice(k,1);
       reject(new Error('нет ответа'));
     },timeout);
     logCmd('→ '+cmd);
-    bleWrite(cmd).catch(err=>{
+    bleWrite(cmd,{ota:otaCmd}).catch(err=>{
       const k=pending.indexOf(w); if(k>=0) pending.splice(k,1);
       clearTimeout(w.timer); reject(err);
     });
@@ -902,12 +1049,14 @@ function uiConfirm(msg, okText, danger){
     document.addEventListener('keydown',mKey);
     b.onclick=()=>done(true); c.onclick=()=>done(false);
     box.onclick=ev=>{ if(ev.target===box) done(false); };
+    t.scrollTop=0;
     box.hidden=false;
     setTimeout(()=>{ try{ c.focus(); }catch(e){} },30);
   });
 }
 
 function showTab(id){
+  if(otaBusy && id!=='conn') return;
   $$('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===id));
   $$('.hicon').forEach(x=>x.classList.toggle('on',x.dataset.t===id));
   $$('.page').forEach(p=>p.classList.toggle('on',p.id===id));
@@ -938,6 +1087,7 @@ function buildParams(){
     r.type='range'; r.min=p.min; r.max=p.max; r.id='r'+i;
     r.step=(p.k===4||p.k===6)?1:((p.k===0||p.k===5||p.k===7)?0.1:(p.max-p.min)/120);
     r.value=p.v;
+    r.setAttribute('aria-label',String(p.l||('Параметр '+(i+1))));
     return r;
   };
 
@@ -948,6 +1098,7 @@ function buildParams(){
     const vv=document.createElement('input');
     vv.className='num'; vv.id='v'+i; vv.type='text';
     vv.inputMode='decimal'; vv.autocomplete='off'; vv.value=fmtP(p,p.v);
+    vv.setAttribute('aria-label',String(p.l||('Параметр '+(i+1))));
     vb.appendChild(vv);
     if(after) r._after=after;
     if(p.u){
@@ -1006,6 +1157,7 @@ function buildParams(){
       const sw=document.createElement('label'); sw.className='sw';
       const cb=document.createElement('input'); cb.type='checkbox'; cb.id='c'+i;
       cb.checked=p.v<0.5;
+      cb.setAttribute('aria-label',String(p.l||'Mute'));
       cb.onchange=()=>{
         st.textContent=cb.checked?'вкл':'выкл';
         st.classList.toggle('off',cb.checked);
@@ -1323,6 +1475,8 @@ function updateEqBands(){
   const bands=(S && S.eq && S.eq[eqOut])||[];
   $$('#eqbands button').forEach(btn=>{
     const b=+btn.dataset.b, e=bands[b]; if(!e) return;
+    const lab=(+e[4])?'обход':(((+e[2])>0?'+':'')+(+e[2]).toFixed(1)+' дБ');
+    btn.setAttribute('aria-label','Полоса '+(b+1)+', '+lab);
     btn.classList.toggle('on', b===eqSel[eqOut]);
     btn.classList.toggle('byp', !!+e[4]);
     const sp=btn.querySelector('span');
@@ -1334,23 +1488,24 @@ function renderEqEditor(){
   const ed=$('#eqedit'); if(!ed || !S || !S.eq) return;
   const b=eqSel[eqOut], band=S.eq[eqOut] && S.eq[eqOut][b]; if(!band) return;
   const type=+band[3], byp=!!+band[4], qmax=eqQMax(type);
+  const qname=type===0?'Добротность Q':'Крутизна полки S';
   ed.dataset.k=eqOut+'-'+b;
   ed.innerHTML=
     '<div class=row><b>Полоса '+(b+1)+'</b>'
     +'<span class=eqbyp><span id=eqbyptxt>'+(byp?'обход':'в работе')+'</span>'
-    +'<label class="sw"><input type=checkbox id=eqbyp'+(byp?' checked':'')+'><i></i></label></span></div>'
+    +'<label class="sw"><input type=checkbox id=eqbyp aria-label="Обход полосы"'+(byp?' checked':'')+'><i></i></label></span></div>'
     +'<div class="seg eqtype" id=eqtype>'
     +EQ_TYPES.map((t,i)=>'<button type=button data-t="'+i+'"'+(i===type?' class=on':'')+'>'+t+'</button>').join('')
     +'</div>'
     +'<div class=eqrow><div class=row><span class=eqcap>Частота</span>'
-    +'<span class=valbox><input class=num id=eqfv type=text inputmode=decimal autocomplete=off value="'+Math.round(+band[0])+'"><span class=unit>Гц</span></span></div>'
-    +'<input type=range id=eqfr min=0 max=1000 step=1 value="'+eqF2R(band[0]).toFixed(0)+'"></div>'
-    +'<div class=eqrow><div class=row><span class=eqcap id=eqqcap>'+(type===0?'Добротность Q':'Крутизна полки S')+'</span>'
-    +'<span class=valbox><input class=num id=eqqv type=text inputmode=decimal autocomplete=off value="'+(+band[1]).toFixed(2)+'"></span></div>'
-    +'<input type=range id=eqqr min=0 max=1000 step=1 value="'+eqQ2R(band[1],type).toFixed(0)+'"></div>'
+    +'<span class=valbox><input class=num id=eqfv type=text inputmode=decimal autocomplete=off aria-label="Частота полосы '+(b+1)+', Гц" value="'+Math.round(+band[0])+'"><span class=unit>Гц</span></span></div>'
+    +'<input type=range id=eqfr min=0 max=1000 step=1 aria-label="Частота полосы '+(b+1)+', Гц" value="'+eqF2R(band[0]).toFixed(0)+'"></div>'
+    +'<div class=eqrow><div class=row><span class=eqcap id=eqqcap>'+qname+'</span>'
+    +'<span class=valbox><input class=num id=eqqv type=text inputmode=decimal autocomplete=off aria-label="'+qname+'" value="'+(+band[1]).toFixed(2)+'"></span></div>'
+    +'<input type=range id=eqqr min=0 max=1000 step=1 aria-label="'+qname+'" value="'+eqQ2R(band[1],type).toFixed(0)+'"></div>'
     +'<div class=eqrow><div class=row><span class=eqcap>Усиление</span>'
-    +'<span class=valbox><input class=num id=eqgv type=text inputmode=decimal autocomplete=off value="'+(+band[2]).toFixed(1)+'"><span class=unit>дБ</span></span></div>'
-    +'<input type=range id=eqgr min="'+(-EQ_GMAX)+'" max="'+EQ_GMAX+'" step=0.1 value="'+(+band[2]).toFixed(1)+'"></div>';
+    +'<span class=valbox><input class=num id=eqgv type=text inputmode=decimal autocomplete=off aria-label="Усиление полосы '+(b+1)+', дБ" value="'+(+band[2]).toFixed(1)+'"><span class=unit>дБ</span></span></div>'
+    +'<input type=range id=eqgr min="'+(-EQ_GMAX)+'" max="'+EQ_GMAX+'" step=0.1 aria-label="Усиление полосы '+(b+1)+', дБ" value="'+(+band[2]).toFixed(1)+'"></div>';
 
   const apply=()=>{ eqSent[eqOut+'-'+b]={t:Date.now()}; queueEqRedraw(); sendEq(eqOut,b); };
   const numCommit=(inp,get,min,max,dec,set)=>{
@@ -1693,7 +1848,7 @@ function syncEqEditBar(){
         : '<button type=button class=del id=eqp-del>Удалить</button>')
       +'<button type=button class=ghost id=eqp-cancel>Отмена</button>';
   box.innerHTML=
-    '<div class=eqprow><input id=eqpn type=text maxlength=20 autocomplete=off placeholder="Название пресета" value="'+esc(nm)+'">'
+    '<div class=eqprow><input id=eqpn type=text maxlength=20 autocomplete=off aria-label="Название EQ-пресета" placeholder="Название пресета" value="'+esc(nm)+'">'
     +eqTipHtml(tip)+'</div>'
     +'<div class=eqpacts>'+acts+'</div>';
   const inp=$('#eqpn');
@@ -1864,7 +2019,7 @@ function renderSlotEdit(){
       +'<button type=button class=del id=ps-del>Удалить</button>'
       +'<button type=button class=ghost id=ps-cancel>Отмена</button>';
   box.innerHTML=
-    '<div class=eqprow><input id=psn type=text maxlength=20 autocomplete=off placeholder="Название пресета" value="'+esc(nm)+'">'
+    '<div class=eqprow><input id=psn type=text maxlength=20 autocomplete=off aria-label="Название пресета" placeholder="Название пресета" value="'+esc(nm)+'">'
     +eqTipHtml(tip)+'</div>'
     +'<div class=eqpacts>'+acts+'</div>'
     +'<div class=pinfo>EQ-пресет: <b id=ps-eq>'+esc(pEqLabel())+'</b> · меняется во вкладке «Эквалайзер»</div>';
@@ -2020,7 +2175,7 @@ function syncParams(){
 // ------------------------------------------------------------ состояние
 
 function applyState(o){
-  if(!o || !o.params){ return; }
+  if(!isState(o)) return;
   const el=$('#ver'); if(o.ver && el) el.textContent='v'+o.ver;
   const eqUsers=a=>(a||[]).map(u=>u?{n:u.n||'',e:(u.e||[]).map(out=>(out||[]).map(b=>b.slice()))}:null);
 
@@ -2049,8 +2204,8 @@ function applyState(o){
 }
 
 async function refresh(silent){
-  if(!bleOn()){ status(); return; }
-  if(otaBusy) return;              // во время прошивки очередь ответов трогать нельзя
+  if(!bleOn() || otaWire){ status(); return; }
+  if(pending.length) return;          // не спорим за ответ state с другой командой
   try{ applyState(await ask('state')); }
   catch(e){ if(!silent){ if(!bleOn()) status(); } }
 }
@@ -2071,20 +2226,31 @@ async function preset(s,a){
 
 async function attach(dev){
   detach();
+  const gen=ble.gen;
   ble.dev=dev;
   ble.buf=''; ble.dec=new TextDecoder('utf-8');
+  ble.discDev=dev;
   dev.addEventListener('gattserverdisconnected',onGone);
-
-  const server=await dev.gatt.connect();
-  const svc=await server.getPrimaryService(NUS_SVC);
-  ble.tx=await svc.getCharacteristic(NUS_TX);
-  ble.rx=await svc.getCharacteristic(NUS_RX);
-  try{ ble.ota=await svc.getCharacteristic(OTA_DATA); }catch(e){ ble.ota=null; }
-  await ble.tx.startNotifications();
-  ble.tx.addEventListener('characteristicvaluechanged',onChunk);
-
+  try{
+    const server=await dev.gatt.connect();
+    if(ble.gen!==gen) throw new Error('подключение отменено');
+    const svc=await server.getPrimaryService(NUS_SVC);
+    const tx=await svc.getCharacteristic(NUS_TX);
+    const rx=await svc.getCharacteristic(NUS_RX);
+    let ota=null;
+    try{ ota=await svc.getCharacteristic(OTA_DATA); }catch(e){}
+    if(ble.gen!==gen) throw new Error('подключение отменено');
+    ble.tx=tx; ble.rx=rx; ble.ota=ota;
+    // Слушатель вешаем до startNotifications: плата сразу шлёт state.
+    tx.addEventListener('characteristicvaluechanged',onChunk);
+    await tx.startNotifications();
+    if(ble.rx!==rx || ble.gen!==gen) throw new Error('подключение отменено');
+  }catch(e){
+    if(ble.gen===gen) detach();
+    throw e;
+  }
   status();
-  if($('#conn') && $('#conn').classList.contains('on')) showTab('main');
+  if($('#conn') && $('#conn').classList.contains('on') && !otaBusy) showTab('main');
   logCmd('✓ подключено: '+(dev.name||dev.id));
   try{ localStorage.setItem('adauDev',dev.id); }catch(e){}
   await refresh(true);
@@ -2095,22 +2261,28 @@ function detach(){
   if(ble.tx){
     try{ ble.tx.removeEventListener('characteristicvaluechanged',onChunk); }catch(e){}
   }
-  ble.rx=null; ble.tx=null; ble.ota=null; ble.buf='';
+  if(ble.discDev){
+    try{ ble.discDev.removeEventListener('gattserverdisconnected',onGone); }catch(e){}
+  }
+  ble.discDev=null;
+  ble.rx=null; ble.tx=null; ble.ota=null; ble.buf=''; ble.gen++;
   bmsPoll(false);   // BLE пропал — опрос BMS тоже останавливаем
   pending.splice(0).forEach(w=>{ clearTimeout(w.timer); w.reject(new Error('связь потеряна')); });
 }
 
 function onGone(){
+  const wasOn=bleOn();
   detach();
   status();
-  toast('связь с платой потеряна');
+  if(otaBusy) return;      // штатная перезагрузка после OTA или обрыв во время неё
+  if(wasOn) toast('связь с платой потеряна');
 }
 
 async function bleConnect(){
   if(!bleOk()){ toast('нужен Chrome на Android'); return; }
   try{
     const dev=await navigator.bluetooth.requestDevice({
-      filters:[{namePrefix:'ADAU'},{services:[NUS_SVC]}],
+      filters:[{namePrefix:'VRN DSP'},{services:[NUS_SVC]}],
       optionalServices:[NUS_SVC]
     });
     await attach(dev);
@@ -2121,11 +2293,14 @@ async function bleConnect(){
   }
 }
 
-function bleToggle(){ if(bleOn()) bleDisconnect(); else bleConnect(); }
+function bleToggle(){ if(otaBusy) return; if(bleOn()) bleDisconnect(); else bleConnect(); }
 
-function bleDisconnect(){
-  try{ if(ble.dev) ble.dev.gatt.disconnect(); }catch(e){}
-  detach(); status(); toast('отключено');
+function bleDisconnect(silent){
+  const dev=ble.dev;
+  detach();
+  try{ if(dev && dev.gatt) dev.gatt.disconnect(); }catch(e){}
+  status();
+  if(!silent) toast('отключено');
 }
 
 // Автоподключение к ранее разрешённому устройству (Chrome помнит выбор).
@@ -2135,7 +2310,9 @@ async function autoBle(){
     const devs=await navigator.bluetooth.getDevices();
     let id='';
     try{ id=localStorage.getItem('adauDev')||''; }catch(e){}
-    const dev=devs.find(d=>d.id===id) || devs.find(d=>/ADAU/i.test(d.name||''));
+    const dev=devs.find(d=>id && d.id===id) ||
+      devs.find(d=>/VRN\s*DSP/i.test(d.name||'')) ||
+      devs.find(d=>/VRN|ADAU/i.test(d.name||''));
     if(dev) await attach(dev);
   }catch(e){}
 }
@@ -2144,7 +2321,8 @@ async function blePing(){
   if(!bleOn()){ toast('сначала подключись'); return; }
   const t0=performance.now();
   try{
-    await ask('ping',3000);
+    const r=await ask('ping',3000);
+    if(!r || r.ok!==true) throw new Error('не ping');
     const ms=Math.round(performance.now()-t0);
     const el=$('#c-ping'); if(el) el.textContent=ms+' мс';
   }catch(e){
@@ -2153,11 +2331,33 @@ async function blePing(){
   }
 }
 
+function waitDisc(dev,ms=1500){
+  return new Promise(res=>{
+    if(!dev || !dev.gatt || !dev.gatt.connected){ res(); return; }
+    let done=false, t=0;
+    const fin=()=>{
+      if(done) return;
+      done=true; clearTimeout(t);
+      try{ dev.removeEventListener('gattserverdisconnected',fin); }catch(e){}
+      res();
+    };
+    t=setTimeout(fin,ms);
+    dev.addEventListener('gattserverdisconnected',fin);
+    try{ dev.gatt.disconnect(); }catch(e){ fin(); }
+  });
+}
+
 async function bleForget(){
-  bleDisconnect();
-  try{ if(ble.dev && ble.dev.forget) await ble.dev.forget(); }catch(e){}
+  if(otaBusy) return;
+  const dev=ble.dev;
+  detach();
+  status();
+  await waitDisc(dev);
+  let ok=true;
+  try{ if(dev && dev.forget) await dev.forget(); }catch(e){ ok=false; }
   try{ localStorage.removeItem('adauDev'); }catch(e){}
-  ble.dev=null; status(); toast('устройство забыто');
+  ble.dev=null;
+  status(); toast(ok?'устройство забыто':'не удалось забыть устройство');
 }
 
 async function bleCmd(c){
@@ -2177,7 +2377,11 @@ async function bkExport(){
   const btn=$('#bk-btn'); if(btn) btn.disabled=true;
   try{
     const r=await ask('backup',30000);
-    if(!r || r.backup!==1){ toast('не вышло'); return; }
+    if(!r || typeof r!=='object' || r.backup!==1 ||
+       !Array.isArray(r.params) ||
+       !r.params.every(v=>typeof v==='number' && isFinite(v))){
+      toast('не вышло: плохой ответ платы'); return;
+    }
     const d=new Date(), p=n=>String(n).padStart(2,'0');
     r.exported=d.toISOString();
     const txt=JSON.stringify(r,null,1);
@@ -2393,7 +2597,7 @@ async function ledCmd(cmd,quiet){
 // Пока открыта страница «Батарея», раз в 2 секунды просим у платы свежие
 // показания. Плата держит связь с BMS только между этими запросами; ушли
 // со страницы — bmsPoll(false) шлёт `bms off`, и связь рвётся сразу.
-let bmsTimer=0, bmsOn=false, bmsBusy=false, bmsOffPending=false;
+let bmsTimer=0, bmsOn=false, bmsBusy=false;
 
 function showBmsMsg(t,ok){
   const el=$('#b-msg'); if(!el) return;
@@ -2445,42 +2649,46 @@ function showBms(x){
 }
 
 function bmsSendOff(){
-  if(!bleOn()) return;
+  if(!bleOn() || otaBusy || otaWire) return;
   ask('bms off',3000).catch(()=>{});
 }
 
 function bmsFetch(){
-  if(!bmsOn || !bleOn() || bmsBusy) return;
+  if(!bmsOn || !bleOn() || bmsBusy || otaBusy || otaWire) return;
   bmsBusy=true;
   showBmsMsg('читаю…');
   ask('bms',20000).then(r=>{
+    if(!bmsOn) return;
     if(r && r.bms) showBms(r.bms);
     else showBmsMsg((r&&r.why)||'нет ответа');
   }).catch(e=>{
+    if(!bmsOn) return;
     showBmsMsg((e&&e.message)||'нет ответа');
   }).finally(()=>{
     bmsBusy=false;
-    if(bmsOffPending){ bmsOffPending=false; bmsSendOff(); return; }
-    if(bmsOn) bmsTimer=setTimeout(bmsFetch,2000);
+    if(otaBusy || otaWire) return;
+    if(!bmsOn){ bmsSendOff(); return; }
+    bmsTimer=setTimeout(bmsFetch,2000);
   });
 }
 
 function bmsPoll(on){
   on=!!on;
   if(on===bmsOn && !on) return;
+  if(on && bmsOn) return;
   bmsOn=on;
   clearTimeout(bmsTimer); bmsTimer=0;
   if(!on){
-    if(bmsBusy) bmsOffPending=true;
-    else bmsSendOff();
+    if(!bmsBusy) bmsSendOff();
     return;
   }
-  if(!bleOn()) return;
+  if(!bleOn() || otaBusy || otaWire) return;
   bmsFetch();
 }
 
 function bmsNow(){
   if(!bleOn()){ toast('сначала подключись'); return; }
+  if(otaBusy || otaWire) return;
   if(bmsBusy) return;
   clearTimeout(bmsTimer); bmsTimer=0;
   bmsFetch();
@@ -2488,6 +2696,7 @@ function bmsNow(){
 
 async function bmsForget(){
   if(!bleOn()){ toast('сначала подключись'); return; }
+  if(otaBusy || otaWire) return;
   if(bmsBusy){ toast('ещё читаю'); return; }
   clearTimeout(bmsTimer); bmsTimer=0;
   try{ await ask('bms forget',3000); }catch(e){}
@@ -2603,7 +2812,7 @@ function lightPoll(on){
   const spec=$('#l-spec');
   if(!spec||!spec.open) return;
   ledPoll=setInterval(async()=>{
-    if(!bleOn()||pending.length||otaBusy) return;
+    if(!bleOn()||pending.length||otaBusy||otaWire) return;
     try{ const r=await ask('led bands',2200); if(r&&r.db) drawBands(r.db); }catch(e){}
   },500);
 }
@@ -2788,8 +2997,6 @@ $('#l-brefv').oninput=e=>{
 // firmware.bin + firmware.json лежат на том же GitHub Pages, что и пульт.
 // Плата пишет во второй слот: пока CRC и Update.end() не прошли, грузится старая.
 
-let otaBusy=false;
-
 const crcT=(()=>{
   const t=new Uint32Array(256);
   for(let i=0;i<256;i++){
@@ -2808,62 +3015,104 @@ function crc32(u8){
 
 const verNum=v=>String(v||'0').split('.').reduce((a,b)=>a*1000+(parseInt(b,10)||0),0);
 
+function otaUiLock(on){
+  on=!!on;
+  document.body.classList.toggle('ota-lock',on);
+  const btn=$('#o-btn'); if(btn) btn.disabled=on;
+  if(on) showTab('conn');
+}
+
 function otaUi(p,txt){
   const bar=$('#o-bar');
   if(bar) bar.style.width=Math.round(Math.max(0,Math.min(1,p))*100)+'%';
   const m=$('#o-msg'); if(m && txt) m.textContent=txt;
 }
 
+async function otaProbe(){
+  const st=await ask('ota state',8000);
+  if(!st || st.ok!==true || !st.ota || typeof st.ota!=='object' || Array.isArray(st.ota))
+    throw new Error('странный ответ ota state');
+  const run=+st.ota.run, got=+st.ota.got, size=+st.ota.size;
+  if((run!==0 && run!==1) || !Number.isFinite(got) || got<0 ||
+     !Number.isFinite(size) || size<0)
+    throw new Error('странный ответ ota state');
+  return {run:run===1,got:Math.floor(got),size:Math.floor(size),err:String(st.ota.err||'')};
+}
+
 // Начать приём: плата отвечает своим MTU, от него зависит размер куска.
 async function otaBegin(bin,crc){
   const b=await ask('ota begin '+bin.length+' '+crc.toString(16),8000);
-  if(!b||!b.ok) throw new Error('плата отказала: '+((b&&b.why)||'begin'));
-  return b;
+  if(!b || b.ok!==true || b.ota!=='begin' || +b.size!==bin.length)
+    throw new Error('плата отказала: '+((b&&b.why)||'begin'));
+  const mtu=+b.mtu;
+  if(!Number.isFinite(mtu) || mtu<23 || mtu>517)
+    throw new Error('плата вернула странный MTU: '+b.mtu);
+  return {size:+b.size,mtu:Math.floor(mtu)};
 }
 
 // Быстрая передача: без подтверждения на каждый пакет, кусками по MTU−3.
 // gap — пауза после каждого пакета. Без неё Android отдаёт пакеты в контроллер
-// быстрее, чем ESP32 успевает их разобрать (запись во флеш блокирует хост),
-// и часть пакетов теряется. Раз в 12 пакетов сверяем `got` с отправленным.
-async function otaFast(bin,b,prog,gap){
-  if(!ble.ota.writeValueWithoutResponse)
+// быстрее, чем ESP32 успевает их разобрать (запись во флеш блокирует хост).
+// Раз в 64 пакета сверяем `got` с отправленным.
+async function otaFast(bin,b,prog,gap,startAt){
+  const gen=ble.gen, rx=ble.rx, ota=ble.ota;
+  if(!rx || !ota) throw new Error('нет связи');
+  if(!ota.writeValueWithoutResponse)
     throw Object.assign(new Error('нет записи без ответа'),{fatal:true});
   const chunk=Math.max(20,Math.min(512,(b.mtu||23)-3));
-  let off=0,n=0;
+  let off=+startAt||0;
+  if(off<0 || off>bin.length) throw new Error('плохое смещение');
+  let n=0;
   while(off<bin.length){
+    if(ble.gen!==gen || ble.rx!==rx || ble.ota!==ota)
+      throw new Error('связь потеряна');
     const part=bin.subarray(off,Math.min(off+chunk,bin.length));
     try{
-      await ble.ota.writeValueWithoutResponse(part);
+      await ota.writeValueWithoutResponse(part);
     }catch(e){
       e.off=off;
-      if(off===0 && e.name==='NotSupportedError') e.fatal=true;
+      if(e.name==='NotSupportedError' || e.name==='NotSupported') e.fatal=true;
       throw e;
     }
     off+=part.length; n++;
-    if(gap) await new Promise(r=>setTimeout(r,gap));
-    if(n%12===0){
-      const st=await ask('ota state',8000);
-      const got=st&&st.ota?st.ota.got:null;
-      if(got!==off){
-        const e=new Error('потеря пакетов: '+off+' → '+got);
-        e.off=off; throw e;
+    if(gap) await sleep(gap);
+    if(n%64===0 || off>=bin.length){
+      const st=await otaProbe();
+      if(!st.run) throw new Error('плата остановила приём'+(st.err?': '+st.err:''));
+      if(st.size!==bin.length) throw new Error('плата ждёт другой размер');
+      if(st.got!==off){
+        const e=new Error('потеря пакетов: отправлено '+off+', принято '+st.got);
+        e.off=off; e.got=st.got; throw e;
       }
       prog(off,chunk);
     }
   }
-  prog(off,chunk);
+  if(bin.length===0) prog(0,chunk);
 }
 
 // Медленная передача: каждый кусок с ответом. Запасной путь для телефонов,
 // которые не держат поток записей без подтверждения.
-async function otaSlow(bin,b,prog){
+async function otaSlow(bin,b,prog,startAt){
+  const gen=ble.gen, rx=ble.rx, ota=ble.ota;
+  if(!rx || !ota) throw new Error('нет связи');
   const chunk=Math.max(20,Math.min(400,(b.mtu||23)-3));
-  for(let off=0;off<bin.length;off+=chunk){
+  let off=Math.max(0,Math.min(bin.length,(+startAt||0)));
+  let n=0;
+  while(off<bin.length){
+    if(ble.gen!==gen || ble.rx!==rx || ble.ota!==ota)
+      throw new Error('связь потеряна');
     const part=bin.subarray(off,Math.min(off+chunk,bin.length));
-    if(ble.ota.writeValueWithResponse) await ble.ota.writeValueWithResponse(part);
-    else await ble.ota.writeValue(part);
-    if((off/chunk)%16===0) prog(off+part.length,chunk);
+    try{
+      if(ota.writeValueWithResponse) await ota.writeValueWithResponse(part);
+      else await ota.writeValue(part);
+    }catch(e){
+      e.off=off;
+      throw e;
+    }
+    off+=part.length; n++;
+    if(n%16===0) prog(off,chunk);
   }
+  prog(off,chunk);
 }
 
 async function otaRun(){
@@ -2871,20 +3120,21 @@ async function otaRun(){
   if(!bleOn()){ toast('сначала подключись'); return; }
   if(!ble.ota){ toast('в этой прошивке нет OTA — обнови по USB один раз'); return; }
 
-  const btn=$('#o-btn');
-  otaBusy=true; if(btn) btn.disabled=true;
+  otaBusy=true; otaUiLock(true);
   const cur=(S&&S.ver)||'';
   if($('#o-cur')) $('#o-cur').textContent=cur?'v'+cur:'—';
   if($('#o-tag')) $('#o-tag').textContent='по BLE';
 
   try{
     // ждём, пока опустеет очередь ответов: иначе чужой ответ съест наш
-    for(let i=0;i<25 && pending.length;i++) await new Promise(r=>setTimeout(r,120));
+    for(let i=0;i<25 && pending.length;i++) await sleep(120);
 
     otaUi(0,'читаю список версий…');
     const rj=await fetch('firmware.json?t='+Date.now(),{cache:'no-store'});
     if(!rj.ok) throw new Error('на сайте нет firmware.json');
     const m=await rj.json();
+    if(!m || typeof m.ver!=='string' || typeof m.file!=='string')
+      throw new Error('кривой firmware.json');
     if($('#o-new')) $('#o-new').textContent='v'+m.ver;
 
     // Та же версия на сайте — не ошибка: разрешаем переустановить, чтобы
@@ -2897,7 +3147,7 @@ async function otaRun(){
     }
     if(!await uiConfirm((same?'Переустановить v'+m.ver+'?'
         :'Обновить v'+cur+' → v'+m.ver+'?')+
-      '\n\n'+(m.notes||'')+
+      '\n\n'+String(m.notes||'')+
       '\n\nТелефон держи рядом, 30–60 секунд.',
       same?'Переустановить':'Обновить',false)){ otaUi(0,'обновление отменено'); return; }
 
@@ -2909,47 +3159,116 @@ async function otaRun(){
     if(m.size && m.size!==bin.length) throw new Error('размер файла не совпал');
     if(m.crc && parseInt(m.crc,16)!==crc) throw new Error('CRC файла не совпал');
 
+    // Перед передачей добиваем очередь команд и закрываем BLE-транспорт
+    // для всего, кроме ota: иначе set/eq/led могли бы влезть между пакетами.
+    for(let i=0;i<25 && pending.length;i++) await sleep(120);
+    try{ await bleChain; }catch(e){}
+    otaWire=true;
+
     otaUi(0.02,'начинаю передачу…');
-    const prog=(off,chunk)=>otaUi(0.02+0.96*off/bin.length,
-      'передаю '+Math.round(off*100/bin.length)+'% · кусок '+chunk+' Б · '+
+    const prog=(off,chunk)=>otaUi(0.02+0.96*Math.min(1,off/bin.length),
+      'передаю '+Math.min(100,Math.round(off*100/bin.length))+'% · кусок '+chunk+' Б · '+
       Math.round(bin.length/1024)+' КБ');
+
+    // Чистый старт: старый оборванный приём (если был) сбрасываем.
+    try{ await ask('ota abort',3000); }catch(e){}
+    let b=await otaBegin(bin,crc);
+    let off=0, resumed=false, sent=false, hardFail=false, last=null;
 
     // Сначала самый быстрый режим, потом с паузами: если телефон отдаёт
     // пакеты в контроллер слишком плотно, они теряются — пауза это лечит.
-    // Если не вышло ни разу — шлём каждый кусок с подтверждением.
     const plan=[0,6,12];
-    let sent=false, last=null;
-    for(let i=0;i<plan.length && !sent;i++){
+    for(let i=0;i<plan.length && !sent && !hardFail;i++){
       const gap=plan[i];
-      try{
-        const b=await otaBegin(bin,crc);
-        otaUi(0.02, gap
-          ? 'передаю без подтверждений, пауза '+gap+' мс…'
-          : 'передаю без подтверждений…');
-        await otaFast(bin,b,prog,gap);
-        sent=true;
-      }catch(err){
-        last=err;
-        if(err.fatal) break;                       // телефон не умеет такой режим
-        try{ await ask('ota abort',4000); }catch(e){}
-        await new Promise(r=>setTimeout(r,700));   // поздние ответы — в пустоту
+      otaUi(0.02, gap
+        ? 'передаю без подтверждений, пауза '+gap+' мс…'
+        : 'передаю без подтверждений…');
+      let tries=0;
+      while(tries<4 && !sent && !hardFail){
+        try{
+          await otaFast(bin,b,prog,gap,off);
+          off=bin.length; sent=true;
+        }catch(err){
+          last=err;
+          if(err.fatal){ hardFail=true; break; }
+          let st=null;
+          try{ st=await otaProbe(); }catch(e){}
+          if(!st || !st.run || st.size!==bin.length){
+            // Сессия прервалась — начинаем заново с нуля и пробуем снова.
+            try{ await ask('ota abort',3000); }catch(e){}
+            await sleep(700);
+            try{
+              b=await otaBegin(bin,crc);
+              off=0; tries++;
+            }catch(e2){ last=e2; hardFail=true; }
+            continue;
+          }
+          if(st.got===bin.length){ off=bin.length; sent=true; break; }
+          if(st.got!==off){
+            if(st.got>off && st.got<bin.length) resumed=true;
+            if(st.got>=0 && st.got<bin.length) off=st.got;
+            tries++;
+            otaUi(0.02+0.96*Math.min(1,off/bin.length),
+              'догоняю с '+Math.round(off*100/bin.length)+'%…');
+            await sleep(160);
+            continue;
+          }
+          // Плата стоит на месте — этот режим не помогает, пробуем следующий.
+          break;
+        }
       }
     }
+
     if(!sent){
+      // Если быстрый режим не осилил, шлём с подтверждением. Сначала узнаём,
+      // сколько плата реально приняла, чтобы не начинать с нуля без нужды.
+      let st=null;
+      try{ st=await otaProbe(); }catch(e){}
+      if(st && st.run && st.size===bin.length && st.got>=0 && st.got<bin.length){
+        if(st.got!==off){
+          off=st.got;
+          if(off>0) resumed=true;
+        }
+      }else{
+        try{ await ask('ota abort',3000); }catch(e){}
+        await sleep(700);
+        b=await otaBegin(bin,crc);
+        off=0;
+      }
       otaUi(0.02,'быстро не вышло ('+((last&&last.message)||'?')+
         ') — шлю с подтверждением…');
-      try{ await ask('ota abort',4000); }catch(e){}
-      await new Promise(r=>setTimeout(r,700));
-      const b=await otaBegin(bin,crc);
-      await otaSlow(bin,b,prog);
+      if(off>0) resumed=true;
+      await otaSlow(bin,b,prog,off);
+      off=bin.length; sent=true;
     }
 
-    otaUi(0.99,'проверяю CRC и переключаю слот…');
-    const e=await ask('ota end',20000);
-    if(!e||!e.ok) throw new Error('плата не приняла: '+((e&&e.why)||'end'));
+    const tryEnd=async()=>{
+      otaUi(0.99,'проверяю CRC и переключаю слот…');
+      const e=await ask('ota end',20000);
+      if(!e || e.ok!==true || e.ota!=='done' ||
+         !Number.isFinite(+e.size) || +e.size!==bin.length)
+        throw Object.assign(new Error('плата не приняла: '+((e&&e.why)||'end')),
+          {why:e&&e.why});
+      return e;
+    };
+
+    try{
+      await tryEnd();
+    }catch(err){
+      if(!resumed) throw err;
+      // Если догоняли с середины и CRC не сошёлся — один раз пишем
+      // весь образ медленно с нуля, без возобновления.
+      otaUi(0.02,'сборка не сошлась — шлю образ целиком заново…');
+      await sleep(700);
+      try{ await ask('ota abort',3000); }catch(e){}
+      const b2=await otaBegin(bin,crc);
+      await otaSlow(bin,b2,prog,0);
+      await tryEnd();
+    }
 
     otaUi(1,'готово, плата перезагружается…');
-    await new Promise(r=>setTimeout(r,4500));
+    otaWire=false;
+    await sleep(4500);
     otaUi(1,'переподключаюсь…');
     const ok=await otaReconnect();
     toast(ok?('обновлено до v'+m.ver):'обновилось — подключись заново');
@@ -2958,7 +3277,7 @@ async function otaRun(){
     toast('не вышло: '+(err.message||err));
     if(bleOn()){ try{ await ask('ota abort',4000); }catch(e){} }
   }finally{
-    otaBusy=false; if(btn) btn.disabled=false;
+    otaWire=false; otaBusy=false; otaUiLock(false);
   }
 }
 
@@ -2968,7 +3287,7 @@ async function otaReconnect(){
       if(ble.dev){ await attach(ble.dev); if(bleOn()) return true; }
     }catch(e){}
     try{ await autoBle(); if(bleOn()) return true; }catch(e){}
-    await new Promise(r=>setTimeout(r,1600));
+    await sleep(1600);
   }
   return false;
 }
