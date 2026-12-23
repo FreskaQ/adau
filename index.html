@@ -2279,9 +2279,12 @@ function onGone(){
   status();
   if(otaBusy) return;      // штатная перезагрузка после OTA или обрыв во время неё
   if(wasOn) toast('связь с платой потеряна');
+  // Неожиданный обрыв (перезагрузка платы, дальность) — пробуем вернуться сами.
+  if(wasOn) setTimeout(()=>{ if(!bleOn() && !otaBusy) autoBle(4); }, 800);
 }
 
 async function bleConnect(){
+  autoSeq++;
   if(!bleOk()){ toast('нужен Chrome на Android'); return; }
   try{
     const dev=await navigator.bluetooth.requestDevice({
@@ -2299,6 +2302,7 @@ async function bleConnect(){
 function bleToggle(){ if(otaBusy) return; if(bleOn()) bleDisconnect(); else bleConnect(); }
 
 function bleDisconnect(silent){
+  autoSeq++;
   const dev=ble.dev;
   detach();
   try{ if(dev && dev.gatt) dev.gatt.disconnect(); }catch(e){}
@@ -2307,17 +2311,35 @@ function bleDisconnect(silent){
 }
 
 // Автоподключение к ранее разрешённому устройству (Chrome помнит выбор).
-async function autoBle(){
-  if(!navigator.bluetooth || !navigator.bluetooth.getDevices) return;
+// Плата после обрыва/ребута не сразу снова в рекламе, поэтому повторяем
+// попытки, как otaReconnect; ручное подключение/OTA отменяют авто-попытки.
+let autoBusy=false, autoSeq=0;
+async function autoBle(tries=1, allowOta=false){
+  if(!navigator.bluetooth || !navigator.bluetooth.getDevices) return false;
+  if(autoBusy || bleOn() || (otaBusy && !allowOta)) return bleOn();
+  autoBusy=true;
+  const seq=autoSeq;
   try{
-    const devs=await navigator.bluetooth.getDevices();
-    let id='';
-    try{ id=localStorage.getItem('adauDev')||''; }catch(e){}
-    const dev=devs.find(d=>id && d.id===id) ||
-      devs.find(d=>/VRN\s*DSP/i.test(d.name||'')) ||
-      devs.find(d=>/VRN|ADAU/i.test(d.name||''));
-    if(dev) await attach(dev);
-  }catch(e){}
+    for(let i=0;i<Math.max(1,tries);i++){
+      if(seq!==autoSeq || bleOn() || (otaBusy && !allowOta)) return bleOn();
+      let dev=null;
+      try{
+        const devs=await navigator.bluetooth.getDevices();
+        let id='';
+        try{ id=localStorage.getItem('adauDev')||''; }catch(e){}
+        dev=devs.find(d=>id && d.id===id) ||
+          devs.find(d=>/VRN\s*DSP/i.test(d.name||'')) ||
+          devs.find(d=>/VRN|ADAU/i.test(d.name||''));
+      }catch(e){ return false; }
+      if(!dev) return false;      // нет сохранённого разрешения — нужен жест
+      if(seq!==autoSeq || bleOn() || (otaBusy && !allowOta)) return bleOn();
+      try{ await attach(dev); }catch(e){}
+      if(seq!==autoSeq) return bleOn();
+      if(bleOn()) return true;
+      if(i+1<Math.max(1,tries)) await sleep(1200);
+    }
+    return bleOn();
+  } finally { autoBusy=false; }
 }
 
 async function blePing(){
@@ -3306,7 +3328,7 @@ async function otaReconnect(){
     try{
       if(ble.dev){ await attach(ble.dev); if(bleOn()) return true; }
     }catch(e){}
-    try{ await autoBle(); if(bleOn()) return true; }catch(e){}
+    try{ await autoBle(1,true); if(bleOn()) return true; }catch(e){}
     await sleep(1600);
   }
   return false;
@@ -3317,8 +3339,16 @@ async function otaReconnect(){
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden) return;
   if(bleOn()) refresh(true);
-  else autoBle();          // вернулись в приложение — тихо пробуем подключиться
+  else autoBle(4);         // вернулись в приложение — тихо пробуем подключиться
 });
+window.addEventListener('pageshow',e=>{ if(e.persisted && !bleOn()) autoBle(4); });
+// Первый жест на странице: у части браузеров только внутри жеста доступны
+// getDevices()/gatt.connect(); кнопку «Подключить» не перехватываем.
+document.addEventListener('pointerdown',e=>{
+  if(bleOn() || otaBusy) return;
+  if(e.target && e.target.closest && e.target.closest('#c-btn')) return;
+  autoBle(2);
+},{passive:true});
 
 if(!S) $('#params').innerHTML='<div class=card><b>Плата не подключена</b>'+
   '<p class=hint>Нажми красную кнопку Bluetooth в шапке — откроется подключение.<br>'+
@@ -3328,7 +3358,7 @@ setupTips();
 buildFreqLabels();
 status();
 applyModeUI(0);          // до подключения показываем настройки VU, а не все сразу
-autoBle();
+autoBle(5);              // при входе в пульт: сразу и ещё несколько попыток
 
 // Офлайн-кэш (нужен только на HTTPS-хостинге; локально молча пропускаем).
 if('serviceWorker' in navigator && location.protocol==='https:'){
