@@ -445,6 +445,16 @@ a{color:#5fb3ff;text-decoration:none}
   Пока вкладка открыта, обрыв связи пульт переживает сам.</p>
   <div id=c-more hidden>
   <div class=card>
+    <div class=row>
+      <div><b class=cardtitle>Технологический режим</b>
+      <div class=muted id=t-state>выключен — плата управляет ADAU1701</div></div>
+      <label class="sw"><input type=checkbox class=tech-chk id=t-tech aria-label="Технологический режим"><i></i></label>
+    </div>
+    <p class=hint>Включи перед прошивкой ADAU1701 из SigmaStudio через USBi:
+    ESP32 перестанет писать в DSP и отпустит I2C. Настройки платы сохраняются;
+    после выключения старые параметры сами в ADAU не заливаются.</p>
+  </div>
+  <div class=card>
     <div class=row><span class=muted>Прошивка</span><b id=c-ver>—</b></div>
     <div class=row><span class=muted>Устройство</span><b id=c-dev>—</b></div>
     <div class=row><span class=muted>Задержка</span><b id=c-ping>—</b></div>
@@ -748,6 +758,16 @@ a{color:#5fb3ff;text-decoration:none}
     <div class=row><span class=muted>Пресет</span><b id=d-preset>…</b></div>
   </div>
   <div class=card>
+    <div class=row>
+      <div><b class=cardtitle>Технологический режим</b>
+      <div class=muted id=d-tech>выключен — плата управляет ADAU1701</div></div>
+      <label class="sw"><input type=checkbox class=tech-chk id=d-tech-chk aria-label="Технологический режим"><i></i></label>
+    </div>
+    <p class=hint>Для прошивки ADAU1701 через SigmaStudio/USBi: включи — ESP32
+    не пишет в DSP и отпускает I2C-шину. После прошивки выключи; сохранённые
+    параметры автоматически не применяются.</p>
+  </div>
+  <div class=card>
     <b class=cardtitle>Резервная копия</b>
     <p class=hint>Выгружает файл JSON со всеми настройками: регуляторы, слоты
     «Пульта», встроенные и свои эквалайзеры, подсветка и профили всех 15 режимов.
@@ -914,6 +934,7 @@ function cmdName(cmd){
   if(cmd==='bms forget') return 'bms-forget';
   if(cmd==='led bands') return 'led-bands';
   if(cmd.startsWith('led ')) return 'led';
+  if(cmd==='adau tech' || cmd.startsWith('adau tech ')) return 'adau-tech';
   if(cmd.startsWith('preset ')) return 'preset';
   if(cmd.startsWith('eq ')) return 'eq';
   return 'other';
@@ -950,6 +971,7 @@ function accepts(name,kind,o){
   if(name==='bms-forget') return kind==='bms-forget' || (kind==='error' && errorFits(name,o));
   if(name==='led-bands') return kind==='led-bands' || (kind==='error' && errorFits(name,o));
   if(name==='led') return kind==='led' || (kind==='error' && errorFits(name,o));
+  if(name==='adau-tech') return kind==='state' || kind==='error';
   if(name==='preset' || name==='eq')
     return kind==='state' || (kind==='error' && errorFits(name,o));
   return false;
@@ -2089,7 +2111,7 @@ function buildSlots(){
 function syncSlots(){ renderSlots(); }
 
 function status(){
-  const on=bleOn(), s=S||{};
+  const on=bleOn(), s=S||{}, tech=!!s.tech;
   // Кнопка BLE в шапке: красная без связи, зелёная с ней; клик открывает
   // страницу подключения (showTab('conn') в onclick).
   const btb=$('#btn-bt');
@@ -2117,9 +2139,11 @@ function status(){
   }
   const da0=$('#dot-adau');
   if(da0){
-    // Без связи — нейтральный серый: красный оставляем для «плата молчит».
-    da0.className='dot small '+(!on?'':(s.adau?'ok':'bad'));
-    da0.title=!on?'ADAU1701: нет связи':(s.adau?'ADAU1701: отвечает':'ADAU1701: нет ответа');
+    // Без связи — нейтральный серый; в техрежиме тоже нейтральный (I2C отпущен).
+    da0.className='dot small '+(!on||tech?'':(s.adau?'ok':'bad'));
+    da0.title=!on?'ADAU1701: нет связи'
+      :(tech?'ADAU1701: техрежим — I2C отпущен'
+            :(s.adau?'ADAU1701: отвечает':'ADAU1701: нет ответа'));
     da0.setAttribute('aria-label',da0.title);
   }
 
@@ -2138,11 +2162,13 @@ function status(){
   const v=$('#c-ver');  if(v) v.textContent=s.ver?'v'+s.ver:'—';
   const oc=$('#o-cur'); if(oc) oc.textContent=s.ver?'v'+s.ver:'—';
   const a=$('#c-adau');
-  if(a) a.innerHTML=on?(s.adau?'<span class=ok>отвечает</span>':'<span class=bad>нет ответа</span>'):'—';
+  if(a) a.innerHTML=on?(tech?'<span class=muted>техрежим</span>'
+    :(s.adau?'<span class=ok>отвечает</span>':'<span class=bad>нет ответа</span>')):'—';
 
   const da=$('#d-adau');
   if(da) da.innerHTML=!on?'<span class=bad>нет связи</span>'
-    :(s.adau?'<span class=ok>отвечает</span>':'<span class=bad>нет ответа</span>');
+    :(tech?'<span class=muted>техрежим</span>'
+      :(s.adau?'<span class=ok>отвечает</span>':'<span class=bad>нет ответа</span>'));
   const dl=$('#d-link'); if(dl) dl.innerHTML=on?'<span class=ok>BLE</span>':'<span class=bad>нет</span>';
   const dp=$('#d-preset');
   if(dp) dp.textContent=(s.preset<255)
@@ -2153,6 +2179,34 @@ function status(){
   if(sp) sp.textContent=(s.preset<255)
     ? (((s.names&&s.names[s.preset])||'').trim() || ('слот '+(s.preset+1)))
     : '—';
+  techSync();
+}
+
+function techSync(){
+  const on=bleOn(), tech=!!(S&&S.tech);
+  $$('.tech-chk').forEach(cb=>{ cb.checked=tech; cb.disabled=!on || otaBusy; });
+  const txt=!on?'нет связи'
+    :(tech?'включён — ESP32 не трогает ADAU1701 и отпустил I2C'
+          :'выключен — плата управляет ADAU1701');
+  ['#t-state','#d-tech'].forEach(sel=>{
+    const el=$(sel); if(!el) return;
+    el.textContent=txt;
+    el.className=tech?'muted bad':'muted';
+  });
+}
+
+async function techToggle(on){
+  if(!bleOn()){ toast('сначала подключись'); techSync(); return; }
+  if(otaBusy){ techSync(); return; }
+  try{
+    const r=await ask('adau tech '+(on?'on':'off'),8000);
+    if(!r || !Array.isArray(r.params)) throw new Error((r&&r.why)||'плохой ответ');
+    applyState(r);
+    toast(on?'техрежим включён — ADAU1701 не трогаю':'техрежим выключен');
+  }catch(e){
+    techSync();
+    toast('ошибка: '+e.message);
+  }
 }
 
 function syncParams(){
@@ -2192,7 +2246,7 @@ function applyState(o){
     S.equ=eqUsers(o.equ);
     buildParams(); buildSlots();
   }else{
-    S.ver=o.ver||S.ver; S.adau=o.adau;
+    S.ver=o.ver||S.ver; S.adau=o.adau; S.tech=!!o.tech;
     S.preset=o.preset; S.saved=o.saved|0;
     if(o.names) S.names=o.names;
     if(o.led) S.led=o.led;
@@ -3366,6 +3420,7 @@ if(!S) $('#params').innerHTML='<div class=card><b>Плата не подключ
   'Дальше пульт сам подтянет настройки.</p></div>';
 
 setupTips();
+$$('.tech-chk').forEach(cb=>cb.onchange=()=>techToggle(cb.checked));
 buildFreqLabels();
 status();
 applyModeUI(0);          // до подключения показываем настройки VU, а не все сразу
